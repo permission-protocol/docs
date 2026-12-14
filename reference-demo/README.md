@@ -15,17 +15,20 @@ The SDK has exactly 3 status states: `APPROVED`, `REQUIRES_APPROVAL`, `DENIED`. 
 
 ## Quick Start
 
+[Try the browser demo](https://permissionprotocol.com/#demo) without setting up the SDK.
+
+For the local demo, use Node.js 20 and pnpm 8. You'll need a test tenant and an API key with the `permission:execute` scope.
+
 ```bash
-# 1. Clone and install
-git clone https://github.com/permission-protocol/reference-demo.git
-cd reference-demo
+git clone https://github.com/permission-protocol/docs.git
+cd docs/reference-demo
 pnpm install
-
-# 2. Configure environment
 cp .env.example .env
-# Edit .env with your PP credentials
+```
 
-# 3. Run the demo
+Edit `.env` and replace the placeholders for `PP_ENDPOINT`, `PP_API_KEY`, and `PP_TENANT_ID`. Keep your key private.
+
+```bash
 pnpm demo:all
 ```
 
