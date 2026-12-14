@@ -17,10 +17,21 @@ https://www.npmjs.com/package/@permission-protocol/sdk
 
 ## Run the demo (10 minutes)
 
+[Try the browser demo](https://permissionprotocol.com/#demo) without setting up the SDK.
+
+For the local demo, use Node.js 20 and pnpm 8. You'll need a test tenant and an API key with the `permission:execute` scope.
+
 ```bash
-cd reference-demo
-pnpm i
-pnpm demo:run --all
+git clone https://github.com/permission-protocol/docs.git
+cd docs/reference-demo
+pnpm install
+cp .env.example .env
+```
+
+Edit `.env` and replace the placeholders for `PP_ENDPOINT`, `PP_API_KEY`, and `PP_TENANT_ID`. Keep your key private.
+
+```bash
+pnpm demo:all
 ```
 
 ## Read the standard
