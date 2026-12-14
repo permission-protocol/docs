@@ -13,6 +13,9 @@ jobs:
           node-version: '20'
       - run: pnpm install
         working-directory: reference-demo
-      - run: pnpm demo:run --scenario invalid-receipt 2>&1 || true
+      - name: Check demo CLI offline
         working-directory: reference-demo
-        # Expected to fail without backend - we just verify it runs
+        run: |
+          help=$(pnpm --silent demo:run --help)
+          grep -F -- '--scenario <name>' <<< "$help"
+          grep -F -- '--all' <<< "$help"
