@@ -58,7 +58,8 @@ Template: [./templates/github-actions/receipt-gate/](./templates/github-actions/
 
 ## Quick Links
 
-- **Try it now:** [pp-demo](https://github.com/permission-protocol/pp-demo) — fork, install, see it block a PR in 3 minutes
+- [Get a signed approval on your own repository](#get-a-signed-approval-on-your-own-github-repository) using the hosted GitHub App.
+- [Explore the separate GitHub Actions demo](https://github.com/permission-protocol/pp-demo). Its [workflow](https://github.com/permission-protocol/pp-demo/blob/main/.github/workflows/deploy-gate.yml) uses the repository secrets `PP_API_KEY` and `PP_REQUEST_CREATE_TOKEN`. To exercise the gate, open a pull request against `main` that changes a file under `deploy/` or `.github/workflows/`. A failing job blocks merging only when GitHub requires the check.
 - **GitHub Action:** [deploy-gate](https://github.com/permission-protocol/deploy-gate)
 - **Python SDK:** [python-sdk](https://github.com/permission-protocol/python-sdk)
 - **Website:** [permissionprotocol.com](https://permissionprotocol.com)
@@ -69,4 +70,4 @@ Template: [./templates/github-actions/receipt-gate/](./templates/github-actions/
   https://github.com/permission-protocol/docs/issues/new/choose
 
 - Interested in becoming a design partner?
-  Open a **Design Partner Request** issue with your agent workflow and the actions you want to authorize.
+  [Email the team](mailto:rod@permissionprotocol.com) with the kind of change you want to review. Keep private repository names, credentials and customer data out of public issues.
