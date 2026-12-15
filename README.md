@@ -7,6 +7,18 @@ Technical specification, playbooks, and advanced examples for Permission Protoco
 
 > **No receipt = unauthorized autonomy.**
 
+## Get a signed approval on your own GitHub repository
+
+Use one repository you administer and a pull request you can close without merging. You’ll need a passkey-capable device. Check that your GitHub plan supports rulesets for the repository. An organization owner may need to approve installation.
+
+1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). Signing in and granting repository access are separate steps. Select the intended workspace and repository.
+2. In [Protection](https://app.permissionprotocol.com/c/protection), open **Setup and evidence** and download the ruleset. Import it in GitHub’s repository rules. **An active ruleset can block other pull requests.** Review the target branch and bypass list with your team before enabling it. Require `permission-protocol/approval` from the Permission Protocol GitHub App. Return to Protection and choose **Check GitHub now**.
+3. Choose **Use a test pull request instead** if shown, then **Check a safe test change**. This previews the policy. Select **Prepare test change on GitHub** and open a ready-for-review pull request from a new branch into the target branch. Keep the App’s existing permissions.
+4. Select the pending pull request in Protection and choose **Check live protection**. Confirm the hold before signing. If the check is missing or already green, verify the ruleset, branch and policy before continuing.
+5. Open **Review this request**. Have an eligible signer review the diff and sign with a passkey if they approve. Match the receipt’s repository, signer, decision and commit to the GitHub pull request. Recheck the approval status on that same commit.
+
+Close the test pull request without merging. Closing it leaves the ruleset in place. Coordinate with the repository owner if the rule was temporary. For your first real approval, repeat the review on a change your team plans to ship.
+
 ## Install the SDK
 
 ```bash
