@@ -11,6 +11,8 @@ Technical specification, playbooks, and advanced examples for Permission Protoco
 
 Use one repository you administer and a pull request you can close without merging. You’ll need a passkey-capable device. Check that your GitHub plan supports rulesets for the repository. An organization owner may need to approve installation.
 
+Want to see the result before granting access? Open [a public approval for Deploy Gate #74](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**. Look for **Signature verified in this browser** and compare the commit with [the pull request](https://github.com/permission-protocol/deploy-gate/pull/74). No account or installation is required. This historical approval has expired, but its signature can still be verified.
+
 1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). Signing in and granting repository access are separate steps. Select the intended workspace and repository.
 2. In [Protection](https://app.permissionprotocol.com/c/protection), find your repository. If you see **Choose which repository to protect**, select **Connect this repository** next to the intended one. If you see **Plan limit reached** or lost GitHub access, ask the workspace owner to resolve it before continuing. Removing an existing repository stops its gate.
 
