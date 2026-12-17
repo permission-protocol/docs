@@ -42,7 +42,9 @@ pnpm install
 pnpm demo:run --help
 ```
 
-Running scenarios sends requests to a hosted service. Follow the [test workspace setup](reference-demo/README.md#quick-start) only if you have design-partner execute access.
+Check [Running Scenarios](reference-demo/README.md#running-scenarios) for the commands supported by your checkout. If that section lists offline checks, you can run those without credentials. Local SDK checks do not issue signed approvals.
+
+The spending, production write and messaging examples send requests to a hosted service. Follow the [test workspace setup](reference-demo/README.md#quick-start) only if you have design-partner execute access.
 
 ## Read the standard
 
@@ -57,7 +59,7 @@ For GitHub Actions, follow the [Deploy Gate installation guide](https://github.c
 ## Quick Links
 
 - [Get a signed approval on your own repository](#get-a-signed-approval-on-your-own-github-repository) using the hosted GitHub App.
-- [Explore the separate GitHub Actions demo](https://github.com/permission-protocol/pp-demo). Its [workflow](https://github.com/permission-protocol/pp-demo/blob/main/.github/workflows/deploy-gate.yml) uses the repository secrets `PP_API_KEY` and `PP_REQUEST_CREATE_TOKEN`. To exercise the gate, open a pull request against `main` that changes a file under `deploy/` or `.github/workflows/`. A failing job blocks merging only when GitHub requires the check.
+- [Inspect the separate GitHub Actions example](https://github.com/permission-protocol/pp-demo/blob/main/.github/workflows/deploy-gate.yml). Its workflow reads `PP_API_KEY` and `PP_REQUEST_CREATE_TOKEN`. The `protected-paths` pattern flags changes under `deploy/` and `.github/workflows/` for risk assessment. Even a README change can require a receipt. A failing job blocks merging only when GitHub requires the check.
 - **GitHub Action:** [deploy-gate](https://github.com/permission-protocol/deploy-gate)
 - **Python SDK:** [python-sdk](https://github.com/permission-protocol/python-sdk)
 - **Website:** [permissionprotocol.com](https://permissionprotocol.com)

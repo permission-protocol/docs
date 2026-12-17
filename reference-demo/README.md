@@ -26,7 +26,9 @@ pnpm install
 pnpm demo:run --help
 ```
 
-To run scenarios, use a dedicated test workspace with design-partner execute access. A dashboard API key will not work. If you need access, [email the team](mailto:rod@permissionprotocol.com) with your intended use case. Never send credentials. For a GitHub pull request, [start with the GitHub App](../README.md#get-a-signed-approval-on-your-own-github-repository) instead.
+Check [Running Scenarios](#running-scenarios) for individual commands. Skip the setup below for any commands explicitly marked as offline.
+
+To run hosted scenarios, use a dedicated test workspace with design-partner execute access. A dashboard API key will not work. If you need access, [email the team](mailto:rod@permissionprotocol.com) with your intended use case. Never send credentials. For a GitHub pull request, [start with the GitHub App](../README.md#get-a-signed-approval-on-your-own-github-repository) instead.
 
 Copy `.env.example` to `.env` and set the three values below. The demo uses mock tools locally, but the hosted service can execute supported actions. Results depend on the workspace policy and available adapters.
 
