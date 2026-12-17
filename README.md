@@ -29,30 +29,20 @@ Close the test pull request without merging. Closing it leaves the ruleset in pl
 
 ## Install the SDK
 
-```bash
-npm i @permission-protocol/sdk
-```
-
-https://www.npmjs.com/package/@permission-protocol/sdk
+The [GitHub App setup above](#get-a-signed-approval-on-your-own-github-repository) needs no SDK or execute key. For the reference demo, use the pinned dependency in [reference-demo/package.json](reference-demo/package.json). Installing the latest npm package separately can give you a different client.
 
 ## Run the demo (10 minutes)
 
-[Try the browser demo](https://permissionprotocol.com/#demo) without setting up the SDK.
-
-For the local demo, use Node.js 20 and pnpm 8. You'll need a test tenant and an API key with the `permission:execute` scope.
+[Try the browser demo](https://permissionprotocol.com/#demo) without credentials. For a local CLI check, use Node.js 20 and pnpm 8.
 
 ```bash
 git clone https://github.com/permission-protocol/docs.git
 cd docs/reference-demo
 pnpm install
-cp .env.example .env
+pnpm demo:run --help
 ```
 
-Edit `.env` and replace the placeholders for `PP_ENDPOINT`, `PP_API_KEY`, and `PP_TENANT_ID`. Keep your key private.
-
-```bash
-pnpm demo:all
-```
+Running scenarios sends requests to a hosted service. Follow the [test workspace setup](reference-demo/README.md#quick-start) only if you have design-partner execute access.
 
 ## Read the standard
 
