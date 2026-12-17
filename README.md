@@ -50,6 +50,7 @@ The spending, production write and messaging examples send requests to a hosted 
 
 - Receipt Standard: [./docs/receipt-standard.md](./docs/receipt-standard.md)
 - Playbooks: [./docs/playbooks/](./docs/playbooks/)
+- [Trace a release to its approval](docs/playbooks/ci-automation.md) using a real PR head and merge commit.
 - Receipt Challenge: [./docs/receipt-challenge.md](./docs/receipt-challenge.md)
 
 ## CI Receipt Gate
