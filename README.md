@@ -15,8 +15,14 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
 1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). A Permission Protocol workspace **Owner or Admin** must connect GitHub. If you’re an Observer, ask one of them to connect the repository for you.
 
-   For a new installation, select the workspace and repository. For an existing installation, check which workspace owns it. Any repositories you add will belong to that workspace. If you can’t access it, ask its owner for an invitation. Otherwise, choose **Manage repository selection in GitHub** if shown, save your changes in GitHub, then return and choose **Refresh repository selection**.
-2. In [Protection](https://app.permissionprotocol.com/c/protection), find your repository. If you see **Choose which repository to protect**, select **Connect this repository** next to the intended one. If you see **Plan limit reached** or lost GitHub access, ask the workspace owner to resolve it before continuing. Removing an existing repository stops its gate.
+   For a new installation, select the workspace and repository. For an existing installation, check which workspace owns it before adding repositories. If you can’t access that workspace, ask its owner for an invitation.
+
+   - **On the workspace chooser**, select **Manage repository selection in GitHub** if shown. Save your selection in GitHub, then return and select **Refresh repository selection**.
+   - **Already in Protection?** If the repository is missing, select **Add repository** → **Choose repositories on GitHub**. Keep the dialog open, save your selection in GitHub, then return to the Protection tab. If the repository hasn’t appeared, select **Check now**. If GitHub access is managed by someone else, ask the installation owner to add the repository.
+
+2. In [Protection](https://app.permissionprotocol.com/c/protection), find your repository. If you see **Choose which repository to protect**, select **Connect this repository** next to it.
+
+   **GitHub access alone doesn’t activate a gate.** If you see **Plan limit reached** or lost GitHub access, ask the workspace owner to resolve it before continuing. Removing an existing repository stops its gate.
 
    Open **Setup and evidence** and download the ruleset. Import it in GitHub’s repository rules. **An active ruleset can block other pull requests.** Review the target branch and bypass list with your team before enabling it. Require `permission-protocol/approval` from the Permission Protocol GitHub App. Keep the imported App source even if GitHub’s selector doesn’t yet list the check. Return to Protection and choose **Check GitHub now**.
 3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required** and expand **Create the test PR manually**.
