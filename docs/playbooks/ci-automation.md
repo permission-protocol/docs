@@ -32,6 +32,25 @@ The verifier trusts the supplied key file. Check its fingerprint against an inde
 
 The two commits differ. If policy requires approval of the exact built commit, stop until you have that approval. This receipt also records incomplete changed-file analysis. An empty path list here cannot establish which files changed.
 
+## Identify the exact GitHub Actions attempt
+
+[Deploy Gate run 44779862446](https://github.com/permission-protocol/deploy-gate/actions/runs/44779862446) checked that same PR head three times. Attempts 1 and 2 failed. Attempt 3 succeeded. The run ID and commit alone cannot distinguish those outcomes.
+
+Read the three historical attempts with Bash, curl and jq. This only retrieves public metadata.
+
+```bash
+(
+  set -euo pipefail
+  run=https://api.github.com/repos/permission-protocol/deploy-gate/actions/runs/44779862446
+  for attempt in 1 2 3; do
+    curl -fsS "$run/attempts/$attempt" |
+      jq -er '[.id, .run_attempt, .head_sha, .conclusion] | @tsv'
+  done
+)
+```
+
+For your own release, record the repository, run ID and attempt number alongside the approval. Open that attempt’s job logs to check which revision the job actually checked out. A workflow can select a different ref or download a previously built artifact. If a newer run replaces a pending one, keep both run IDs and check which one received approval. A successful check on this example PR does not establish a production deployment.
+
 ## Follow the package back to its source
 
 1. Record the environment, deployment run and SHA-256 of the package that actually ran. A mutable download URL or tag may already point to a newer package.
