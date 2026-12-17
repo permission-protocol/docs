@@ -52,7 +52,7 @@ Running scenarios sends requests to a hosted service. Follow the [test workspace
 
 ## CI Receipt Gate
 
-Template: [./templates/github-actions/receipt-gate/](./templates/github-actions/receipt-gate/)
+For GitHub Actions, follow the [Deploy Gate installation guide](https://github.com/permission-protocol/deploy-gate/blob/main/INSTALL.md). The [legacy receipt lookup example](./templates/github-actions/receipt-gate/) cannot establish that the current deployment was approved.
 
 ## Quick Links
 
