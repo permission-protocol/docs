@@ -41,7 +41,7 @@ function validateEnv(): { endpoint: string; apiKey: string; tenantId: string; ag
 
   if (!apiKey) {
     console.error('Error: PP_API_KEY environment variable is required');
-    console.error('Get an API key from your Permission Protocol instance');
+    console.error('Use the execute key issued for your test workspace');
     process.exit(1);
   }
 
@@ -93,24 +93,24 @@ program
 
     if (options.all) {
       // Run all scenarios
-      const scenarioOrder: ScenarioName[] = ['spend', 'prod', 'message', 'invalid-receipt'];
+      const scenarioOrder = ['spend', 'prod', 'message', 'invalid-receipt'] as const;
       
       for (const name of scenarioOrder) {
         const scenario = scenarios[name];
-        await scenario.run(env.tenantId, env.agentId);
-        
+        const status = await scenario.run(env.tenantId, env.agentId);
         results.push({
           scenario: scenario.SCENARIO_NAME,
-          status: scenario.EXPECTED_STATUS,
-          match: true, // We don't track actual match in this version
+          status,
+          match: status === scenario.EXPECTED_STATUS,
         });
-        
+
         if (name !== 'invalid-receipt') {
           printSeparator();
         }
       }
 
       printSummary(results);
+      if (results.some(result => !result.match)) process.exitCode = 1;
     } else if (options.scenario) {
       // Run specific scenario
       const name = options.scenario as ScenarioName;
@@ -122,7 +122,8 @@ program
         process.exit(1);
       }
 
-      await scenario.run(env.tenantId, env.agentId);
+      const status = await scenario.run(env.tenantId, env.agentId);
+      if (name !== 'trust-tests' && status !== scenario.EXPECTED_STATUS) process.exitCode = 1;
     } else {
       // No scenario specified - show help
       console.log('No scenario specified. Use --scenario or --all');
@@ -141,4 +142,7 @@ program
     }
   });
 
-program.parse();
+program.parseAsync().catch(error => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

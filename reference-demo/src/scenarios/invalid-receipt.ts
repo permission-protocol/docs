@@ -16,17 +16,17 @@ import { formatFailClosed } from '../output.js';
 
 export const SCENARIO_NAME = 'Fail-Closed Behavior';
 export const TOOL = 'test.invalid';
-export const OPERATION = 'trigger_error';
+export const OPERATION = 'invalid_operation_that_does_not_exist';
 // Note: This is NOT a status - it's an exception path
 // The SDK's 3-state model is: APPROVED, REQUIRES_APPROVAL, DENIED
 // Failures throw exceptions, they don't return a 4th status
 export const EXPECTED_STATUS = 'EXCEPTION';
 
 const input = {
-  action: 'This will fail because the tool/operation is not registered',
+  action: 'Exercise the invalid-receipt scenario',
 };
 
-export async function run(tenantId: string, agentId: string): Promise<void> {
+export async function run(tenantId: string, agentId: string): Promise<string> {
   console.log(formatFailClosed({
     scenarioName: SCENARIO_NAME,
     tool: TOOL,
@@ -35,12 +35,12 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
   }));
 
   try {
-    // This will fail - demonstrating fail-closed behavior
-    await PermissionRouter.execute({
+    // A valid denial is a decision, not evidence of a malformed receipt.
+    const result = await PermissionRouter.execute({
       tenantId,
       agentId,
       tool: 'test',
-      operation: 'invalid_operation_that_does_not_exist',
+      operation: OPERATION,
       input,
       reversibility: 'UNKNOWN',
     });
@@ -51,28 +51,22 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
       tool: TOOL,
       operation: OPERATION,
       phase: 'UNEXPECTED',
-      message: 'Expected an error but got a response - this is a bug!',
+      message: 'Expected a rejected receipt but received a decision.',
     }));
     
-    // Exit non-zero because this is unexpected
-    process.exit(1);
+    return result.status;
   } catch (error) {
-    // This is the EXPECTED path - fail closed
-    const isPermissionError = error instanceof PermissionProtocolError;
-    const errorCode = isPermissionError ? error.code : 'UNKNOWN';
-    const errorMessage = error instanceof Error ? error.message : String(error);
-
+    if (!(error instanceof PermissionProtocolError) || error.code !== 'INVALID_RECEIPT') {
+      throw error;
+    }
     console.log(formatFailClosed({
       scenarioName: SCENARIO_NAME,
       tool: TOOL,
       operation: OPERATION,
       phase: 'FAIL_CLOSED',
-      errorCode,
-      errorMessage,
+      errorCode: error.code,
+      errorMessage: error.message,
     }));
-
-    // Note: In a real agent, you would exit non-zero here.
-    // For the demo, we continue to show the summary.
-    // In production: process.exit(1);
+    return EXPECTED_STATUS;
   }
 }

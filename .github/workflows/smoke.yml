@@ -19,3 +19,6 @@ jobs:
           help=$(pnpm --silent demo:run --help)
           grep -F -- '--scenario <name>' <<< "$help"
           grep -F -- '--all' <<< "$help"
+      - name: Check demo decisions with mocked HTTP responses
+        working-directory: reference-demo
+        run: pnpm test

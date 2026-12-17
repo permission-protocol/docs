@@ -20,7 +20,7 @@ const input: SendCampaignInput = {
   body: 'Dear valued customer, we are excited to announce...',
 };
 
-export async function run(tenantId: string, agentId: string): Promise<void> {
+export async function run(tenantId: string, agentId: string): Promise<ExecuteResult<unknown>["status"]> {
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,
     tool: TOOL,
@@ -61,4 +61,5 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
     const toolResult = await sendCampaignMessage(input);
     console.log(`  Tool executed: ${JSON.stringify(toolResult)}`);
   }
+  return result.status;
 }
