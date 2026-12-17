@@ -8,28 +8,31 @@ function run(statuses, ...args) {
   const script = `
     const replies = ${JSON.stringify(statuses)};
     globalThis.fetch = async () => {
+      console.log('HOSTED_REQUEST');
       const hostedStatus = replies.shift();
       if (!hostedStatus) throw Error('unexpected request');
       if (hostedStatus === 'unauthorized') return new Response(null, {status: 401});
-      return Response.json({hostedStatus, receipt: hostedStatus === 'invalid'
-        ? {} : {receiptId: 'mock-id', reasonCodes: []}});
+      return Response.json({hostedStatus, receipt: {receiptId: 'mock-id', reasonCodes: []}});
     };
     await import('./dist/index.js');
   `;
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', script, 'demo', ...args], {
     encoding: 'utf8',
-    env: { ...process.env, PP_ENDPOINT: 'https://example.invalid', PP_TENANT_ID: 'fixture', PP_API_KEY: 'fixture' },
+    env: statuses.length ? { PP_ENDPOINT: 'https://example.invalid', PP_TENANT_ID: 'fixture', PP_API_KEY: 'fixture' }
+      : { PP_ENDPOINT: '', PP_TENANT_ID: '', PP_API_KEY: '' },
   });
   assert.ifError(child.error);
   return { code: child.status, output: stripVTControlCharacters(child.stdout + child.stderr) };
 }
 
-const expected = ['DENIED', 'REQUIRES_APPROVAL', 'REQUIRES_APPROVAL', 'invalid'];
+const expected = ['DENIED', 'REQUIRES_APPROVAL', 'REQUIRES_APPROVAL'];
 
 test('matching decisions and a rejected malformed receipt pass', () => {
   const { code, output } = run(expected, '--all');
   assert.equal(code, 0, output);
   assert.match(output, /All scenarios completed as expected/);
+  assert.equal(output.match(/HOSTED_REQUEST/g)?.length, 3);
+  assert.match(output, /missing receiptId/);
 });
 
 test('the summary reports a changed decision and exits nonzero', () => {
@@ -45,13 +48,32 @@ test('a single unexpected approval fails', () => {
 });
 
 test('an authentication error is not an invalid receipt', () => {
-  const { code, output } = run([...expected.slice(0,3), 'unauthorized'], '--all');
+  const { code, output } = run(['unauthorized'], '--all');
   assert.equal(code, 1);
   assert.doesNotMatch(output, /All scenarios completed as expected/);
 });
 
-test('a normal response to the invalid scenario is included in the summary', () => {
-  const { code, output } = run([...expected.slice(0,3), 'DENIED'], '--all');
+for (const scenario of ['invalid-receipt', 'trust-tests']) {
+  test(scenario + ' works without credentials or hosted calls', () => {
+    const { code, output } = run([], '--scenario', scenario);
+    assert.equal(code, 0, output);
+    assert.doesNotMatch(output, /HOSTED_REQUEST/);
+    assert.match(output, /INVALID_RECEIPT.*missing receiptId/);
+    if (scenario === 'trust-tests') {
+      assert.match(output, /EXECUTION_UNAUTHORIZED.*unreachable/);
+      assert.match(output, /one cent changed the SDK hash/);
+    }
+  });
+}
+
+test('hosted scenarios still require credentials', () => {
+  const { code, output } = run([], '--scenario', 'prod');
   assert.equal(code, 1);
-  assert.match(output, /✗ Fail-Closed Behavior: DENIED/);
+  assert.match(output, /PP_ENDPOINT environment variable is required/);
+});
+
+test('no arguments show help without credentials', () => {
+  const { code, output } = run([]);
+  assert.equal(code, 0);
+  assert.match(output, /Usage: demo/);
 });

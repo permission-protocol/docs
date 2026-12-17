@@ -1,72 +1,39 @@
-/**
- * Scenario: Fail-Closed Behavior
- * 
- * Demonstrates that the SDK fails closed when it cannot verify authorization.
- * This is NOT a 4th status - it's an exception path that blocks execution.
- * 
- * When the Permission Protocol is unreachable, returns an error, or the
- * receipt cannot be verified, the SDK throws an exception and the action
- * MUST NOT proceed.
- * 
- * This shows: "No receipt = No deploy"
- */
+import { PermissionProtocolError, PermissionRouter } from '@permission-protocol/sdk';
 
-import { PermissionRouter, PermissionProtocolError } from '@permission-protocol/sdk';
-import { formatFailClosed } from '../output.js';
+export const SCENARIO_NAME = 'Missing receipt ID (offline)';
+export const EXPECTED_STATUS = 'INVALID_RECEIPT';
 
-export const SCENARIO_NAME = 'Fail-Closed Behavior';
-export const TOOL = 'test.invalid';
-export const OPERATION = 'invalid_operation_that_does_not_exist';
-// Note: This is NOT a status - it's an exception path
-// The SDK's 3-state model is: APPROVED, REQUIRES_APPROVAL, DENIED
-// Failures throw exceptions, they don't return a 4th status
-export const EXPECTED_STATUS = 'EXCEPTION';
-
-const input = {
-  action: 'Exercise the invalid-receipt scenario',
-};
-
-export async function run(tenantId: string, agentId: string): Promise<string> {
-  console.log(formatFailClosed({
-    scenarioName: SCENARIO_NAME,
-    tool: TOOL,
-    operation: OPERATION,
-    phase: 'REQUESTING',
-  }));
-
+// These fixtures run serially in the CLI, after any hosted scenarios.
+// The pinned SDK has a process-wide configuration and uses global fetch.
+export async function checkFailure(kind: 'missing-id' | 'outage'): Promise<string> {
+  const endpoint = 'https://fixture.invalid';
+  PermissionRouter.configure({ endpoint, apiKey: 'fixture-only' });
+  const original = globalThis.fetch;
+  let attempted = false;
+  globalThis.fetch = async (url) => {
+    if (url !== endpoint + '/api/permission/v1/execute') throw new Error('Unexpected endpoint');
+    attempted = true;
+    if (kind === 'outage') throw new TypeError('Simulated outage');
+    return Response.json({ hostedStatus: 'APPROVED', receipt: {} });
+  };
   try {
-    // A valid denial is a decision, not evidence of a malformed receipt.
     const result = await PermissionRouter.execute({
-      tenantId,
-      agentId,
-      tool: 'test',
-      operation: OPERATION,
-      input,
-      reversibility: 'UNKNOWN',
+      tenantId: 'fixture', agentId: 'fixture', tool: 'test', operation: 'example', input: {},
     });
-
-    // If we get here, something unexpected happened
-    console.log(formatFailClosed({
-      scenarioName: SCENARIO_NAME,
-      tool: TOOL,
-      operation: OPERATION,
-      phase: 'UNEXPECTED',
-      message: 'Expected a rejected receipt but received a decision.',
-    }));
-    
-    return result.status;
+    throw new Error(`Expected SDK rejection for ${kind}, received ${result.status}`);
   } catch (error) {
-    if (!(error instanceof PermissionProtocolError) || error.code !== 'INVALID_RECEIPT') {
-      throw error;
-    }
-    console.log(formatFailClosed({
-      scenarioName: SCENARIO_NAME,
-      tool: TOOL,
-      operation: OPERATION,
-      phase: 'FAIL_CLOSED',
-      errorCode: error.code,
-      errorMessage: error.message,
-    }));
-    return EXPECTED_STATUS;
+    if (!attempted || !(error instanceof PermissionProtocolError)) throw error;
+    const expected = kind === 'missing-id'
+      ? error.code === 'INVALID_RECEIPT' && error.message.includes('missing receiptId')
+      : error.code === 'EXECUTION_UNAUTHORIZED' && error.message.endsWith('Permission Protocol unreachable');
+    if (!expected) throw error;
+    console.log(`Offline fixture (${kind}): ${error.code} — ${error.message}`);
+    return error.code;
+  } finally {
+    globalThis.fetch = original;
   }
+}
+
+export async function run(): Promise<string> {
+  return checkFailure('missing-id');
 }
