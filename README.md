@@ -11,6 +11,8 @@ Technical specification, playbooks, and advanced examples for Permission Protoco
 
 Choose a repository you administer where a test pull request can safely target the **default branch**. You’ll close it without merging. You’ll need a passkey-capable device. Check that your GitHub plan supports rulesets for the repository. An organization owner may need to approve installation.
 
+**Does the target branch use a merge queue?** Stop before importing the ruleset. GitHub creates a temporary merge group commit for queued changes. Permission Protocol reports `permission-protocol/approval` on the pull request head only. Requiring that check on the queued branch can leave the entire queue waiting, even if your test PR never enters it. Keep the queue and existing checks in place. For this walkthrough, choose a repository whose default branch does not use a merge queue.
+
 **Before opening the PR**, check what runs when a pull request opens or its checks pass. Normal CI can run, and signing can trigger a workflow retry. Keep auto-merge off and the PR out of the merge queue. If a bot could merge the test change or a workflow could deploy it, use another repository.
 
 Want to see the result before granting access? Open [a public approval for Deploy Gate #74](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**. Look for **Signature verified in this browser** and compare the commit with [the pull request](https://github.com/permission-protocol/deploy-gate/pull/74). No account or installation is required. This historical approval has expired, but its signature can still be verified.
