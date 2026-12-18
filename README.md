@@ -9,7 +9,9 @@ Technical specification, playbooks, and advanced examples for Permission Protoco
 
 ## Get a signed approval on your own GitHub repository
 
-Use one repository you administer and a pull request you can close without merging. You’ll need a passkey-capable device. Check that your GitHub plan supports rulesets for the repository. An organization owner may need to approve installation.
+Choose a repository you administer where a test pull request can safely target the **default branch**. You’ll close it without merging. You’ll need a passkey-capable device. Check that your GitHub plan supports rulesets for the repository. An organization owner may need to approve installation.
+
+**Before opening the PR**, check what runs when a pull request opens or its checks pass. Normal CI can run, and signing can trigger a workflow retry. Keep auto-merge off and the PR out of the merge queue. If a bot could merge the test change or a workflow could deploy it, use another repository.
 
 Want to see the result before granting access? Open [a public approval for Deploy Gate #74](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**. Look for **Signature verified in this browser** and compare the commit with [the pull request](https://github.com/permission-protocol/deploy-gate/pull/74). No account or installation is required. This historical approval has expired, but its signature can still be verified.
 
@@ -27,9 +29,11 @@ Want to see the result before granting access? Open [a public approval for Deplo
    Open **Setup and evidence** and download the ruleset. Import it in GitHub’s repository rules. **An active ruleset can block other pull requests.** Review the target branch and bypass list with your team before enabling it. Require `permission-protocol/approval` from the Permission Protocol GitHub App. Keep the imported App source even if GitHub’s selector doesn’t yet list the check. Return to Protection and choose **Check GitHub now**.
 3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required** and expand **Create the test PR manually**.
 
-   Select **Prepare test change on GitHub** to create the suggested file. If the file already exists, open it in GitHub and edit it using the text from the preview. In either case, commit to a **new branch**. Open a ready-for-review pull request against the branch named in the preview, with **auto-merge off**.
-4. Wait for the Permission Protocol comment and pending approval check. In Protection, choose **Refresh PR list**, select the pull request and choose **Check live protection**. Confirm the hold before signing. If the check is missing or already green, verify the ruleset, branch and policy before continuing.
-5. Open **Review this request**. Have an eligible signer review the diff and sign with a passkey if they approve. Match the receipt’s repository, signer, decision and commit to the GitHub pull request. If the policy requires additional signers, wait for their decisions. Run **Check live protection** again on the same commit.
+   Select **Prepare test change on GitHub** to create the suggested file. If the file already exists, open it in GitHub and edit it using the text from the preview. Commit to a **new branch** and open a ready-for-review PR from it into the **default branch** shown in the preview. For example, if the preview says `trunk`, use `check-approval` as the head and `trunk` as the base.
+
+   Changing the base changes what you test. With the starter policy, the same onboarding file can clear automatically on a non-default branch. If you need a different target, first check its published policy and GitHub required checks with the repository owner.
+4. Wait for the Permission Protocol comment and pending approval check. In Protection, choose **Refresh PR list**, select the pull request and choose **Check live protection**. Before signing, confirm that GitHub requires `permission-protocol/approval` on this base and that it is pending on this commit. Another failing check can also block the merge. If the PP check is optional, missing or already green, stop and review the ruleset, branch and policy.
+5. Open **Review this request**. Have an eligible signer review the diff and sign with a passkey if they approve. Match the receipt’s repository, signer, decision and commit to the GitHub pull request. If the policy requires additional signers, wait for their decisions. Run **Check live protection** again on the same commit. If the head changed, review the new diff and check the new commit. A receipt for the previous head cannot establish approval of the new one.
 
 Close the test pull request without merging. Closing it leaves the ruleset in place. Coordinate with the repository owner if the rule was temporary. For your first real approval, repeat the review on a change your team plans to ship.
 
