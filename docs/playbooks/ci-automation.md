@@ -119,6 +119,33 @@ Read the three historical attempts with Bash, curl and jq. This only retrieves p
 
 For your own release, record the repository, run ID and attempt number alongside the approval. Open that attempt’s job logs to check which revision the job actually checked out. A workflow can select a different ref or download a previously built artifact. If a newer run replaces a pending one, keep both run IDs and check which one received approval. A successful check on this example PR does not establish a production deployment.
 
+## Who approved the deployment after a rerun?
+
+Suppose attempt 1 failed and attempt 2 deployed to staging. Both attempts have the same run ID. An approved staging review in GitHub’s [workflow run history](https://docs.github.com/en/rest/actions/workflow-runs#get-the-review-history-for-a-workflow-run) cannot tell you which attempt it covered.
+
+Start from the [deployment history](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/view-deployment-history). Open the deployment logs and record the repository, environment, run ID and attempt number. With GitHub CLI authenticated for read access, replace the two sample values and run this in Bash with jq. Keep the reviewer details private.
+
+```bash
+(
+  set -euo pipefail
+  repo='OWNER/REPOSITORY'
+  run_id='123456789'
+  gh api --method GET "repos/$repo/actions/runs/$run_id/approvals" |
+    jq -e --arg repo "$repo" --arg run "$run_id" '
+      if type != "array" then error("Expected GitHub review history") else
+        {repository: $repo, run_id: $run,
+         reviews: map({state, reviewer: .user.login,
+                       environments: [.environments[].name]})}
+      end'
+)
+```
+
+- **No reviews returned** — An empty list means this query found no review. A failed request leaves the history unknown. Neither establishes permission to deploy.
+- **One or more reviews** — Keep every state, including pending and rejected entries. A missing environment name appears as `null`. The environment’s update time is not the review time. Do not assign the last entry to the latest attempt.
+- **Several attempts** — Compare the [individual attempts](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run-attempt) with the decision record. Look for the same repository, run ID, attempt, environment and intended target or package digest recorded together at review time. If the evidence only identifies the run, report the attempt as unresolved.
+
+A [partial rerun](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) can reuse outputs from an earlier attempt. Record which attempt built the package and which deployed it. Retain the decision and deployment records before logs expire. A PR approval identifies a source change. An environment review concerns a deployment job. Check what actually ran separately.
+
 ## Follow the package back to its source
 
 1. Record the environment, deployment run and SHA-256 of the package that actually ran. A mutable download URL or tag may already point to a newer package.
