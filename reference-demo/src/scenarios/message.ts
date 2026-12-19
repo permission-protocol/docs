@@ -1,12 +1,12 @@
 /**
  * Scenario: Messaging Customers
  * 
- * Demonstrates a REQUIRES_APPROVAL decision with REQUIRES_FOUNDER_VETO reason.
- * AI agents cannot message customers without founder approval.
+ * Checks for an approval requirement without assuming who must review.
  */
 
 import { PermissionRouter, type ExecuteResult } from '@permission-protocol/sdk';
 import { sendCampaignMessage, type SendResult, type SendCampaignInput } from '../mock-tools/messaging.js';
+import { checkDecision } from '../decision.js';
 import { formatResult } from '../output.js';
 
 export const SCENARIO_NAME = 'Messaging Customers';
@@ -42,9 +42,7 @@ export async function run(tenantId: string, agentId: string): Promise<ExecuteRes
     },
   });
 
-  // Assert status (demo asserts status only, not reason codes)
-  // Note: REQUIRES_FOUNDER_VETO maps to REQUIRES_APPROVAL in SDK's 3-state model
-  const statusMatch = result.status === EXPECTED_STATUS;
+  const statusMatch = checkDecision(result, EXPECTED_STATUS);
 
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,
@@ -59,7 +57,7 @@ export async function run(tenantId: string, agentId: string): Promise<ExecuteRes
   // If approved, we would execute the tool
   if (result.status === 'APPROVED') {
     const toolResult = await sendCampaignMessage(input);
-    console.log(`  Tool executed: ${JSON.stringify(toolResult)}`);
+    console.log(`  Local mock result: ${JSON.stringify(toolResult)}`);
   }
   return result.status;
 }

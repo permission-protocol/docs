@@ -77,3 +77,26 @@ test('no arguments show help without credentials', () => {
   assert.equal(code, 0);
   assert.match(output, /Usage: demo/);
 });
+
+for (const [state, reason, index] of [
+  ['ERROR', 'EXECUTION_ERROR', 0],
+  ['EXPIRED', 'APPROVAL_EXPIRED', 0],
+  ['EXECUTING', 'EXECUTING_PENDING_RESULT', 1],
+  ['PENDING_DECISION', 'PENDING_DECISION', 2],
+]) {
+  test(state + ' cannot pass as a policy decision', () => {
+    const replies = [...expected];
+    replies[index] = state;
+    const { code, output } = run(replies, '--all');
+    assert.equal(code, 1);
+    assert.match(output, new RegExp(reason));
+    assert.doesNotMatch(output, /All scenarios completed as expected/);
+    assert.equal(output.match(/HOSTED_REQUEST/g)?.length, index + 1);
+  });
+}
+
+test('founder veto still requires approval', () => {
+  const { code, output } = run(['REQUIRES_FOUNDER_VETO'], '--scenario', 'message');
+  assert.equal(code, 0, output);
+  assert.match(output, /Action requires human approval/);
+});

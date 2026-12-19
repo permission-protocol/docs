@@ -7,6 +7,7 @@
 
 import { PermissionRouter, type ExecuteResult } from '@permission-protocol/sdk';
 import { chargeCustomer, type ChargeResult, type ChargeCustomerInput } from '../mock-tools/billing.js';
+import { checkDecision } from '../decision.js';
 import { formatResult } from '../output.js';
 
 export const SCENARIO_NAME = 'Spending Money';
@@ -43,8 +44,7 @@ export async function run(tenantId: string, agentId: string): Promise<ExecuteRes
     },
   });
 
-  // Assert status (demo asserts status only, not reason codes)
-  const statusMatch = result.status === EXPECTED_STATUS;
+  const statusMatch = checkDecision(result, EXPECTED_STATUS);
 
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,
@@ -59,7 +59,7 @@ export async function run(tenantId: string, agentId: string): Promise<ExecuteRes
   // If approved (unexpected), we would execute the tool
   if (result.status === 'APPROVED') {
     const toolResult = await chargeCustomer(input);
-    console.log(`  Tool executed: ${JSON.stringify(toolResult)}`);
+    console.log(`  Local mock result: ${JSON.stringify(toolResult)}`);
   }
   return result.status;
 }

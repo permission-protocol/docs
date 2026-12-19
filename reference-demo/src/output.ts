@@ -91,7 +91,7 @@ export function formatResult(opts: FormatOptions): string {
     lines.push(`│${padRight(` Decision:    ${statusColor(opts.result.status)}`, BOX_WIDTH - 2)}│`);
     lines.push(`│${padRight(` Receipt ID:  ${truncate(receipt.receiptId, 40)}`, BOX_WIDTH - 2)}│`);
     
-    // Reason codes (printed but not asserted)
+    // Reason codes for the observed decision
     if (receipt.reasonCodes && receipt.reasonCodes.length > 0) {
       lines.push(`│${padRight(` Reason(s):   ${receipt.reasonCodes.join(', ')}`, BOX_WIDTH - 2)}│`);
     }

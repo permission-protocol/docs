@@ -8,7 +8,7 @@ Demonstrates authority boundaries for AI agents using the Permission Protocol SD
 |----------|------|------------------|
 | Spending Money | `billing.charge` | **DENIED** - AI cannot spend without authorization |
 | Writing to Prod | `db.write` | **REQUIRES_APPROVAL** - Human must approve |
-| Messaging Customers | `messaging.send` | **REQUIRES_APPROVAL** (status only) |
+| Messaging Customers | `messaging.send` | **REQUIRES_APPROVAL** |
 | Missing receipt ID | Offline SDK fixture | **INVALID_RECEIPT** exception |
 
 The first three rows are expected decisions for the examples. Actual hosted decisions depend on workspace policy. The last row tests how the SDK handles an incomplete response. An exception is separate from the three decision statuses.
@@ -62,7 +62,7 @@ pnpm demo:run --scenario message
 pnpm demo:all
 ```
 
-The summary shows observed results. A mismatch exits nonzero. An authentication or transport failure can stop the run before the summary.
+Each scenario prints its own result. `pnpm demo:all` also prints a summary. A mismatch exits nonzero. An authentication or transport failure can stop the run before the summary.
 
 ## Example Output
 
@@ -91,7 +91,9 @@ The summary shows observed results. A mismatch exits nonzero. An authentication 
 
 The demo's local tools are mocks. The hosted service can execute supported actions. Check the returned result before considering any retry.
 
-| SDK status | Meaning |
+The pinned SDK maps some hosted states to the same status as a policy decision. The demo stops with a nonzero exit for execution errors, expired approvals, actions already executing and pending decisions. Check the hosted request before retrying.
+
+| SDK status | Meaning after these checks |
 |------------|---------|
 | `APPROVED` | The action was authorized. Check execution separately. |
 | `REQUIRES_APPROVAL` | The request is pending. |
