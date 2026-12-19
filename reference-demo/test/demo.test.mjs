@@ -11,6 +11,7 @@ function run(statuses, ...args) {
       console.log('HOSTED_REQUEST');
       const hostedStatus = replies.shift();
       if (!hostedStatus) throw Error('unexpected request');
+      if (typeof hostedStatus === 'object') return Response.json(hostedStatus);
       if (hostedStatus === 'unauthorized') return new Response(null, {status: 401});
       return Response.json({hostedStatus, receipt: {receiptId: 'mock-id', reasonCodes: []}});
     };
@@ -100,3 +101,32 @@ test('founder veto still requires approval', () => {
   assert.equal(code, 0, output);
   assert.match(output, /Action requires human approval/);
 });
+
+for (const args of [
+  ['--all', '--scenario', 'invalid-receipt'],
+  ['-s', 'trust-tests', '-a'],
+  ['--scenario', 'invalid-receipt', '-s', 'spend'],
+  ['-s', 'spend', '--scenario=trust-tests'],
+]) {
+  test('reject ambiguous selection before any request: ' + args.join(' '), () => {
+    const { code, output } = run(expected, ...args);
+    assert.equal(code, 1, output);
+    assert.doesNotMatch(output, /HOSTED_REQUEST/);
+    assert.match(output, /cannot be used with|only one scenario/);
+  });
+}
+
+for (const receipt of [
+  { receiptId: '   ', reasonCodes: [] },
+  { receiptId: 'mock-id' },
+  { receiptId: 'mock-id', reasonCodes: 'DENIED' },
+  { receiptId: 'mock-id', reasonCodes: [null] },
+]) {
+  test('stop on malformed receipt: ' + JSON.stringify(receipt), () => {
+    const { code, output } = run([{ hostedStatus: 'DENIED', receipt }, ...expected.slice(1)], '--all');
+    assert.equal(code, 1, output);
+    assert.equal(output.match(/HOSTED_REQUEST/g)?.length, 1);
+    assert.match(output, /Malformed receipt/);
+    assert.doesNotMatch(output, /All scenarios completed as expected|Receipt ID:/);
+  });
+}

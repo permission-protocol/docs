@@ -18,7 +18,7 @@
  *   pnpm demo:run --all
  */
 
-import { Command } from 'commander';
+import { Command, InvalidArgumentError, Option } from 'commander';
 import { config } from 'dotenv';
 import { PermissionRouter } from '@permission-protocol/sdk';
 import { printHeader, printSeparator, printSummary } from './output.js';
@@ -75,8 +75,12 @@ program
   .version('1.0.0');
 
 program
-  .option('-s, --scenario <name>', 'Hosted: spend, prod, message. Offline: invalid-receipt, trust-tests')
-  .option('-a, --all', 'Run three hosted scenarios then the offline missing-ID check')
+  .option('-s, --scenario <name>', 'Hosted: spend, prod, message. Offline: invalid-receipt, trust-tests',
+    (name: string, previous?: string) => {
+      if (previous !== undefined) throw new InvalidArgumentError('Choose only one scenario.');
+      return name;
+    })
+  .addOption(new Option('-a, --all', 'Run three hosted scenarios then the offline missing-ID check').conflicts('scenario'))
   .action(async (options) => {
     if (!options.all && !options.scenario) return program.outputHelp();
     const scenarios = await loadScenarios();

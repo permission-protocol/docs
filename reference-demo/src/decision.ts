@@ -7,7 +7,12 @@ const inconclusive = new Set([
 ]);
 
 export function checkDecision(result: ExecuteResult<unknown>, expected: string): boolean {
-  const reason = result.receipt.reasonCodes?.find(code => inconclusive.has(code));
+  const { receiptId, reasonCodes } = result.receipt;
+  if (typeof receiptId !== 'string' || !receiptId.trim() ||
+      !Array.isArray(reasonCodes) || !reasonCodes.every(code => typeof code === 'string')) {
+    throw new Error('Malformed receipt. Check the hosted request before retrying.');
+  }
+  const reason = reasonCodes.find(code => inconclusive.has(code));
   if (reason) {
     throw new Error(`Inconclusive decision (${reason}). Check the hosted request before retrying.`);
   }

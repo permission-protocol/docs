@@ -43,7 +43,7 @@ pnpm demo:all
 
 ## Running Scenarios
 
-After installing dependencies, run these checks locally without a workspace or credentials.
+After installing dependencies, run these checks locally without a workspace or credentials. Choose one scenario per command. The CLI rejects repeated `--scenario` flags and combinations of `--scenario` with `--all` before making any requests.
 
 ```bash
 pnpm demo:trust
@@ -62,7 +62,7 @@ pnpm demo:run --scenario message
 pnpm demo:all
 ```
 
-Each scenario prints its own result. `pnpm demo:all` also prints a summary. A mismatch exits nonzero. An authentication or transport failure can stop the run before the summary.
+Each scenario prints its own result. `pnpm demo:all` also prints a summary. A mismatch exits nonzero. A blank receipt ID, missing or malformed reason codes, or an authentication or transport failure can stop the run before the summary. Check the request in your test workspace before retrying.
 
 ## Example Output
 
