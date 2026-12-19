@@ -11,11 +11,11 @@ Keep existing protections in place during setup. In a non-production exercise, c
 
 ## Check a private GitHub approval offline
 
-Start from the approval linked on the PR. Record its receipt ID, the expected reviewer, the repository (`owner/name`) and the **full PR head SHA** from GitHub. Use the commit you reviewed, even if the branch has since moved. To check coverage of the current head, use the current SHA.
+For a GitHub App PR approval, start from the receipt linked on the PR. Record its ID and expected reviewer. From GitHub, copy the repository (`owner/name`), PR number, target branch at review time and **full PR head SHA**. Use the commit you reviewed, even if the branch has since moved. To check coverage of the current head, use the current SHA.
 
 1. In the original workspace, open **Receipts** and search for the full receipt ID. Check that only the intended decision matches. **Export → Evidence package (ZIP)** includes matches across all pages. Keep both the archive and the report private. The report can include the entire request.
 2. Separately, open **Connections → Advanced → Receipt verification** in the authenticated workspace. Copy the current key ID and fingerprint if that key signed the receipt. For a rotated key, use a separately trusted historical record. Stop if the only fingerprint available comes from the ZIP.
-3. Extract the ZIP in a private directory. Review `verify.mjs` before running it. With Node.js 18+ and jq installed, disconnect from the network. In Bash, replace the five sample values below. Keep the fingerprint’s `sha256:` prefix.
+3. Extract the ZIP in a private directory. Review `verify.mjs` before running it. With Node.js 18+ and jq installed, disconnect from the network. In Bash, replace all seven sample values below. Use a positive PR number without `#` and the exact branch name without `refs/heads/`. Keep the fingerprint’s `sha256:` prefix.
 
 ```bash
 (
@@ -25,23 +25,35 @@ Start from the approval linked on the PR. Record its receipt ID, the expected re
   receipt='RECEIPT_ID'
   repo='OWNER/REPOSITORY'
   head='FULL_PR_HEAD_SHA'
+  pr='123'
+  target='main'
 
   node verify.mjs evidence.json --trust "$key_id=$fingerprint" |
-    jq -e --arg id "$receipt" --arg repo "$repo" --arg head "$head" '
+    jq -e --arg id "$receipt" --arg repo "$repo" --arg head "$head" --arg pr "$pr" --arg target "$target" '
       .results | select(length == 1) | .[0]
       | select(.verified == true and .receiptId == $id and .decision == "APPROVED")
       | (.signedRequest | fromjson) as $request
+      | $request.policy.authorizationBinding as $policy
+      | select(($pr | test("^[1-9][0-9]*$")) and ($head | test("^[a-fA-F0-9]{40}$")))
       | select($request.intent.name == "deploy_gate_approval"
           and $request.metadata.demo != true
-          and $request.scope.repo == $repo
-          and $request.scope.commitSha == $head)
-      | {receiptId, decision, decider, deciderId, issuedAt, expiresAt}'
+          and $request.scope.repo == ($repo | ascii_downcase)
+          and $request.scope.ref == ("refs/pull/" + $pr + "/head")
+          and $request.scope.commitSha == ($head | ascii_downcase)
+          and $policy.repository == $request.scope.repo
+          and $policy.prNumber == ($pr | tonumber)
+          and $policy.branch == $target)
+      | {receiptId, decision, decider, deciderId, issuedAt, expiresAt,
+         pr: $policy.prNumber, target: $policy.branch, head: $request.scope.commitSha,
+         userVerifiedWebAuthn: (.deciderProof.method == "webauthn" and .deciderProof.userVerified == true)}'
 )
 ```
 
-Require a zero exit and one matching record. Compare the recorded signer with the expected reviewer. If identity is unclear, confirm it with the workspace owner. If the command fails, check the selection, key and revision before relying on the result. A valid receipt for an earlier head remains historical evidence.
+Require a zero exit and one matching record. A single commit can appear on multiple PRs. This check requires both the signed PR ref and the policy binding for that PR and target branch. An older receipt missing that binding cannot answer this question. If the check fails, confirm the inputs and key before drawing conclusions about the signature.
 
-This compares the signed request with the repository and commit you supplied. Check the PR number and target branch in GitHub separately. A commit can appear on multiple PRs. The result cannot establish the exact base SHA, which paths were protected, whether authorization is still active or whether a deployment ran.
+Confirm the reviewer’s account in the authenticated workspace. A display name alone can be ambiguous. A true `userVerifiedWebAuthn` means the issuer recorded WebAuthn user verification. A false result can also mean the proof is absent. Don’t infer a human or passkey approval from `APPROVED` alone.
+
+The policy binding’s commit identifies where PP read the policy. It does not establish the exact PR base SHA or the complete set of protected paths. This historical check also cannot establish current authorization or deployment.
 
 ## Verify a historical decision
 
