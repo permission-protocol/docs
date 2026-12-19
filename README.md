@@ -9,63 +9,95 @@ Technical specification, playbooks, and advanced examples for Permission Protoco
 
 ## Get a signed approval on your own GitHub repository
 
-Use one repository you administer and a pull request you can close without merging. You’ll need a passkey-capable device. Check that your GitHub plan supports rulesets for the repository. An organization owner may need to approve installation.
+Choose a repository you administer where a test pull request can safely target the **default branch**. You’ll close it without merging. An organization owner may need to approve installation.
+
+**Check both plans before setup.** For a private repository, GitHub requires Pro, Team or Enterprise Cloud to enforce the [required check through a ruleset](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets). A new Permission Protocol Free workspace includes one repository gate and one signer. If your policy requires two signatures, confirm that you have two eligible workspace signers before enabling the check. Keep the review policy intact.
+
+**Choose the reviewer before creating the change.** When self-approval is disabled, the signer must be someone other than the PR opener and anyone who authored or committed a change on the PR. If you’re the only signer, ask a teammate to prepare and open the PR for you to review. Each signer needs their own workspace account and a passkey-capable device.
+
+**Does the target branch use a merge queue?** Stop before importing the ruleset. GitHub creates a temporary merge group commit for queued changes. Permission Protocol reports `permission-protocol/approval` on the pull request head only. Requiring that check on the queued branch can leave the entire queue waiting, even if your test PR never enters it. Keep the queue and existing checks in place. For this walkthrough, choose a repository whose default branch does not use a merge queue.
+
+**Before opening the PR**, check what runs when a pull request opens or its checks pass. Normal CI can run, and signing can trigger a workflow retry. Keep auto-merge off and the PR out of the merge queue. If a bot could merge the test change or a workflow could deploy it, use another repository.
 
 Want to see the result before granting access? Open [a public approval for Deploy Gate #74](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**. Look for **Signature verified in this browser** and compare the commit with [the pull request](https://github.com/permission-protocol/deploy-gate/pull/74). No account or installation is required. This historical approval has expired, but its signature can still be verified.
 
-1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). Signing in and granting repository access are separate steps. Select the intended workspace and repository.
-2. In [Protection](https://app.permissionprotocol.com/c/protection), find your repository. If you see **Choose which repository to protect**, select **Connect this repository** next to the intended one. If you see **Plan limit reached** or lost GitHub access, ask the workspace owner to resolve it before continuing. Removing an existing repository stops its gate.
+1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). A Permission Protocol workspace **Owner or Signer** must connect GitHub. If the setup screen says “owner or admin,” **admin** means the Signer role in Permission Protocol. GitHub repository permissions are separate. If you’re an Observer, ask one of them to connect the repository for you.
+
+   For a new installation, select the workspace and repository. If GitHub already has the App installed, follow the message you see.
+
+   - **This GitHub installation belongs to another workspace** — Ask its owner for an invitation. If you don’t know the owner, **Ask the owners to invite me** shares your GitHub handle and account email with the workspace owners. Wait for an invitation before continuing.
+   - **An organization admin must connect this installation** — The workspace has no owner yet. Ask a GitHub organization admin to connect the installation and then invite you.
+   - **On the workspace chooser**, select **Manage repository selection in GitHub** if shown. Save your selection in GitHub, then return and select **Refresh repository selection**.
+   - **Already in Protection?** If the repository is missing, select **Add repository** → **Choose repositories on GitHub**. Keep the dialog open, save your selection in GitHub, then return to the Protection tab. If the repository hasn’t appeared, select **Check now**. If GitHub access is managed by someone else, ask the installation owner to add the repository.
+
+2. In [Protection](https://app.permissionprotocol.com/c/protection), find your repository. If you see **Choose which repository to protect**, select **Connect this repository** next to it.
+
+   **GitHub access alone doesn’t activate a gate.** If you see **Plan limit reached** or lost GitHub access, ask the workspace owner to resolve it before continuing. Removing an existing repository stops its gate.
 
    Open **Setup and evidence** and download the ruleset. Import it in GitHub’s repository rules. **An active ruleset can block other pull requests.** Review the target branch and bypass list with your team before enabling it. Require `permission-protocol/approval` from the Permission Protocol GitHub App. Keep the imported App source even if GitHub’s selector doesn’t yet list the check. Return to Protection and choose **Check GitHub now**.
-3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required** and expand **Create the test PR manually**.
+3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required**. If **Published policy also requires** appears, check that the named reviewers are available. Then expand **Create the test PR manually**.
 
-   Select **Prepare test change on GitHub** to create the suggested file. If the file already exists, open it in GitHub and edit it using the text from the preview. In either case, commit to a **new branch**. Open a ready-for-review pull request against the branch named in the preview, with **auto-merge off**.
-4. Wait for the Permission Protocol comment and pending approval check. In Protection, choose **Refresh PR list**, select the pull request and choose **Check live protection**. Confirm the hold before signing. If the check is missing or already green, verify the ruleset, branch and policy before continuing.
-5. Open **Review this request**. Have an eligible signer review the diff and sign with a passkey if they approve. Match the receipt’s repository, signer, decision and commit to the GitHub pull request. If the policy requires additional signers, wait for their decisions. Run **Check live protection** again on the same commit.
+   **Hand off to the PR author.** If self-approval is disabled, keep each intended signer out of all commits and have a teammate open the PR. A signer who opens the PR, authors a commit or commits someone else’s change cannot approve it.
+
+   **No safe test change available?** The preview checks one proposed file addition. If the published policy doesn’t require approval for it, ask the repository owner to choose a harmless test change that requires approval on the default branch. Have the PR author open a ready-for-review test PR with that change. Continue at step 4 with that PR, or choose another eligible repository. Leave the policy in place.
+
+   If the test PR is still open, check that the intended signers are eligible before continuing. Otherwise, have the PR author select **Prepare test change on GitHub** to create the suggested file. If it already exists on the default branch, open it in GitHub and check its contents. For a previous onboarding file, keep the existing text and append a new line such as `Repeat approval check 2.` Use an unused number so GitHub has a change to review. If you don’t recognize the file, stop and ask its owner.
+
+   Have the PR author commit to a **new branch** and open a ready-for-review PR from it into the **default branch** shown in the preview. For example, if the preview says `trunk`, use `check-approval` as the head and `trunk` as the base.
+
+   In **Files changed**, confirm that only the intended onboarding change appears. Changing the base changes what you test. With the starter policy, the same onboarding file can clear automatically on a non-default branch. If you need a different target, first check its published policy and GitHub required checks with the repository owner.
+4. **Capture the block before anyone signs.** Wait for the Permission Protocol comment. Confirm GitHub requires `permission-protocol/approval` on the target branch and shows it as pending on the current commit. If it’s optional, missing or already green, stop and review the ruleset, branch and policy.
+
+   In Protection, choose **Refresh PR list**, select the PR and choose **Check live protection**. Wait for PP to report that GitHub is blocking the PR. Look for a fresh **Blocked** entry with the current short commit SHA and target branch. If GitHub is still calculating mergeability, wait and check again. A pending check alone won’t capture the block.
+
+5. Open **Review this request**. Check **Eligible signers** if shown on the live request. The repository, environment, action and policy can limit who qualifies. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head changes, repeat step 4 and review the new diff before signing again.
+
+   Choose **View & verify receipt**, then **Verify in this browser**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
+
+   - If you see **Signature verified in this browser**, use **Download signed artifact** to keep a copy.
+   - If you see **Signed request is private**, the public artifact contains only a digest of the request. The browser cannot independently verify it. Have an authorized workspace member use **Receipts → Export** → **Evidence package (ZIP)** and [check the full record offline](docs/playbooks/ci-automation.md#check-a-private-github-approval-offline). Keep the archive private.
+   - If you see **Not verified in this browser**, stop and investigate the error before relying on the receipt.
+
+6. On the same commit, confirm the required Permission Protocol App check now passes. Run **Check live protection** again **before the block is 24 hours old**. Look for **Protection verified for this PR and commit**. PP must observe GitHub blocking the PR before approval and allowing the merge afterward under the same rules.
+
+   If another required check still blocks the merge, wait for it to finish or resolve the failure and check again. If PP missed the initial block or it’s too old, a green check alone cannot prove the transition. Leave the rules in place and use a fresh PR to observe both stages.
 
 Close the test pull request without merging. Closing it leaves the ruleset in place. Coordinate with the repository owner if the rule was temporary. For your first real approval, repeat the review on a change your team plans to ship.
 
 ## Install the SDK
 
-```bash
-npm i @permission-protocol/sdk
-```
-
-https://www.npmjs.com/package/@permission-protocol/sdk
+The [GitHub App setup above](#get-a-signed-approval-on-your-own-github-repository) needs no SDK or execute key. For the reference demo, use the pinned dependency in [reference-demo/package.json](reference-demo/package.json). Installing the latest npm package separately can give you a different client.
 
 ## Run the demo (10 minutes)
 
-[Try the browser demo](https://permissionprotocol.com/#demo) without setting up the SDK.
-
-For the local demo, use Node.js 20 and pnpm 8. You'll need a test tenant and an API key with the `permission:execute` scope.
+[Try the browser demo](https://permissionprotocol.com/#demo) without credentials. For a local CLI check, use Node.js 20 and pnpm 8.
 
 ```bash
 git clone https://github.com/permission-protocol/docs.git
 cd docs/reference-demo
 pnpm install
-cp .env.example .env
+pnpm demo:run --help
 ```
 
-Edit `.env` and replace the placeholders for `PP_ENDPOINT`, `PP_API_KEY`, and `PP_TENANT_ID`. Keep your key private.
+Check [Running Scenarios](reference-demo/README.md#running-scenarios) for the commands supported by your checkout. If that section lists offline checks, you can run those without credentials. Local SDK checks do not issue signed approvals.
 
-```bash
-pnpm demo:all
-```
+The spending, production write and messaging examples send requests to a hosted service. Follow the [test workspace setup](reference-demo/README.md#quick-start) only if you have design-partner execute access.
 
 ## Read the standard
 
 - Receipt Standard: [./docs/receipt-standard.md](./docs/receipt-standard.md)
 - Playbooks: [./docs/playbooks/](./docs/playbooks/)
+- [Trace a release to its approval](docs/playbooks/ci-automation.md) using a real PR head and merge commit.
 - Receipt Challenge: [./docs/receipt-challenge.md](./docs/receipt-challenge.md)
 
 ## CI Receipt Gate
 
-Template: [./templates/github-actions/receipt-gate/](./templates/github-actions/receipt-gate/)
+For GitHub Actions, follow the [Deploy Gate installation guide](https://github.com/permission-protocol/deploy-gate/blob/main/INSTALL.md). The [legacy receipt lookup example](./templates/github-actions/receipt-gate/) cannot establish that the current deployment was approved.
 
 ## Quick Links
 
 - [Get a signed approval on your own repository](#get-a-signed-approval-on-your-own-github-repository) using the hosted GitHub App.
-- [Explore the separate GitHub Actions demo](https://github.com/permission-protocol/pp-demo). Its [workflow](https://github.com/permission-protocol/pp-demo/blob/main/.github/workflows/deploy-gate.yml) uses the repository secrets `PP_API_KEY` and `PP_REQUEST_CREATE_TOKEN`. To exercise the gate, open a pull request against `main` that changes a file under `deploy/` or `.github/workflows/`. A failing job blocks merging only when GitHub requires the check.
+- [Inspect the separate GitHub Actions example](https://github.com/permission-protocol/pp-demo/blob/main/.github/workflows/deploy-gate.yml). Its workflow reads `PP_API_KEY` and `PP_REQUEST_CREATE_TOKEN`. The `protected-paths` pattern flags changes under `deploy/` and `.github/workflows/` for risk assessment. Even a README change can require a receipt. A failing job blocks merging only when GitHub requires the check.
 - **GitHub Action:** [deploy-gate](https://github.com/permission-protocol/deploy-gate)
 - **Python SDK:** [python-sdk](https://github.com/permission-protocol/python-sdk)
 - **Website:** [permissionprotocol.com](https://permissionprotocol.com)
