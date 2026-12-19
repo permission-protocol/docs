@@ -55,6 +55,28 @@ Confirm the reviewer’s account in the authenticated workspace. A display name 
 
 The policy binding’s commit identifies where PP read the policy. It does not establish the exact PR base SHA or the complete set of protected paths. This historical check also cannot establish current authorization or deployment.
 
+## The PR changed after approval
+
+A reviewer signed commit A. A teammate pushed commit B to the same PR. The signature for A can still verify. It tells you nothing about whether B was approved.
+
+Before going offline, use an authenticated GitHub CLI and jq to read the **open PR** from its base repository. Replace the repository and PR number. This prints only the four GitHub inputs for the [offline check](#check-a-private-github-approval-offline).
+
+```bash
+(
+  set -euo pipefail
+  gh api repos/OWNER/REPOSITORY/pulls/123 |
+    jq -e 'select(.state == "open")
+      | {repo: .base.repo.full_name, pr: .number, target: .base.ref, head: .head.sha}
+      | select(.repo and .pr and .target and (.head | test("^[0-9a-f]{40}$")))'
+)
+```
+
+If the command fails or returns no record, stop and check the PR and your access. Compare the result with the signed record. A fork’s head repository, the base branch tip and GitHub’s test merge commit are different inputs. Recheck GitHub if another push or retarget happens during review.
+
+- **Different head or target** — Open the current check from the PR. Review the new diff and get any approvals required for that revision. Retrying a status update for A cannot approve B.
+- **A protected file disappeared from the diff** — The check can still require approval because an earlier commit on this PR triggered a hold. Review the current request and its explanation before signing.
+- **Same head and target** — Check the remaining required reviews and live branch rules. The matching receipt alone cannot establish merge eligibility, the exact base commit or which artifact was deployed.
+
 ## Verify a historical decision
 
 Use the [approval comment on Deploy Gate #74](https://github.com/permission-protocol/deploy-gate/pull/74#issuecomment-6992324471) to establish the expected receipt ID. Open the [receipt](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**, or run this read-only example in a fresh directory with curl, Node.js 20 and npm.
