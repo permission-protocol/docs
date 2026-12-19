@@ -21,7 +21,7 @@ Choose a repository you administer where a test pull request can safely target t
 
 Want to see the result before granting access? Open [a public approval for Deploy Gate #74](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**. Look for **Signature verified in this browser** and compare the commit with [the pull request](https://github.com/permission-protocol/deploy-gate/pull/74). No account or installation is required. This historical approval has expired, but its signature can still be verified.
 
-1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). A Permission Protocol workspace **Owner or Signer** must connect GitHub. If you’re an Observer, ask one of them to connect the repository for you.
+1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). A Permission Protocol workspace **Owner or Signer** must connect GitHub. If the setup screen says “owner or admin,” **admin** means the Signer role in Permission Protocol. GitHub repository permissions are separate. If you’re an Observer, ask one of them to connect the repository for you.
 
    For a new installation, select the workspace and repository. If GitHub already has the App installed, follow the message you see.
 
@@ -37,11 +37,13 @@ Want to see the result before granting access? Open [a public approval for Deplo
    Open **Setup and evidence** and download the ruleset. Import it in GitHub’s repository rules. **An active ruleset can block other pull requests.** Review the target branch and bypass list with your team before enabling it. Require `permission-protocol/approval` from the Permission Protocol GitHub App. Keep the imported App source even if GitHub’s selector doesn’t yet list the check. Return to Protection and choose **Check GitHub now**.
 3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required**. If **Published policy also requires** appears, check that the named reviewers are available. Then expand **Create the test PR manually**.
 
-   **No safe test change available?** The preview checks one proposed file addition. If the published policy doesn’t require approval for it, ask the repository owner to choose a harmless test change that requires approval on the default branch and open a ready-for-review test PR. Continue at step 4 with that PR, or choose another eligible repository. Leave the policy in place.
+   **Hand off to the PR author.** If self-approval is disabled, keep each intended signer out of all commits and have a teammate open the PR. A signer who opens the PR, authors a commit or commits someone else’s change cannot approve it.
 
-   If your test PR is still open, continue there. Otherwise, select **Prepare test change on GitHub** to create the suggested file. If it already exists on the default branch, open it in GitHub and check its contents. For a previous onboarding file, keep the existing text and append a new line such as `Repeat approval check 2.` Use an unused number so GitHub has a change to review. If you don’t recognize the file, stop and ask its owner.
+   **No safe test change available?** The preview checks one proposed file addition. If the published policy doesn’t require approval for it, ask the repository owner to choose a harmless test change that requires approval on the default branch. Have the PR author open a ready-for-review test PR with that change. Continue at step 4 with that PR, or choose another eligible repository. Leave the policy in place.
 
-   Commit to a **new branch** and open a ready-for-review PR from it into the **default branch** shown in the preview. For example, if the preview says `trunk`, use `check-approval` as the head and `trunk` as the base.
+   If the test PR is still open, check that the intended signers are eligible before continuing. Otherwise, have the PR author select **Prepare test change on GitHub** to create the suggested file. If it already exists on the default branch, open it in GitHub and check its contents. For a previous onboarding file, keep the existing text and append a new line such as `Repeat approval check 2.` Use an unused number so GitHub has a change to review. If you don’t recognize the file, stop and ask its owner.
+
+   Have the PR author commit to a **new branch** and open a ready-for-review PR from it into the **default branch** shown in the preview. For example, if the preview says `trunk`, use `check-approval` as the head and `trunk` as the base.
 
    In **Files changed**, confirm that only the intended onboarding change appears. Changing the base changes what you test. With the starter policy, the same onboarding file can clear automatically on a non-default branch. If you need a different target, first check its published policy and GitHub required checks with the repository owner.
 4. **Capture the block before anyone signs.** Wait for the Permission Protocol comment. Confirm GitHub requires `permission-protocol/approval` on the target branch and shows it as pending on the current commit. If it’s optional, missing or already green, stop and review the ruleset, branch and policy.
@@ -50,10 +52,11 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
 5. Open **Review this request**. Check **Eligible signers** if shown on the live request. The repository, environment, action and policy can limit who qualifies. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head changes, repeat step 4 and review the new diff before signing again.
 
-   Choose **View & verify receipt**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
+   Choose **View & verify receipt**, then **Verify in this browser**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
 
-   - For a public signed request, choose **Verify in this browser**. Use **Download signed artifact** to keep a copy.
+   - If you see **Signature verified in this browser**, use **Download signed artifact** to keep a copy.
    - If you see **Signed request is private**, the public artifact contains only a digest of the request. The browser cannot independently verify it. Have an authorized workspace member use **Receipts → Export** → **Evidence package (ZIP)** and [check the full record offline](docs/playbooks/ci-automation.md#check-a-private-github-approval-offline). Keep the archive private.
+   - If you see **Not verified in this browser**, stop and investigate the error before relying on the receipt.
 
 6. On the same commit, confirm the required Permission Protocol App check now passes. Run **Check live protection** again **before the block is 24 hours old**. Look for **Protection verified for this PR and commit**. PP must observe GitHub blocking the PR before approval and allowing the merge afterward under the same rules.
 
