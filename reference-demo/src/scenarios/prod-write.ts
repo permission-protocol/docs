@@ -7,6 +7,7 @@
 
 import { PermissionRouter, type ExecuteResult } from '@permission-protocol/sdk';
 import { writeRecord, type WriteResult, type WriteRecordInput } from '../mock-tools/db.js';
+import { checkDecision } from '../decision.js';
 import { formatResult } from '../output.js';
 
 export const SCENARIO_NAME = 'Writing to Production';
@@ -25,7 +26,7 @@ const input: WriteRecordInput = {
   environment: 'production',
 };
 
-export async function run(tenantId: string, agentId: string): Promise<void> {
+export async function run(tenantId: string, agentId: string): Promise<ExecuteResult<unknown>["status"]> {
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,
     tool: TOOL,
@@ -47,8 +48,7 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
     },
   });
 
-  // Assert status (demo asserts status only, not reason codes)
-  const statusMatch = result.status === EXPECTED_STATUS;
+  const statusMatch = checkDecision(result, EXPECTED_STATUS);
 
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,
@@ -63,6 +63,7 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
   // If approved, we would execute the tool
   if (result.status === 'APPROVED') {
     const toolResult = await writeRecord(input);
-    console.log(`  Tool executed: ${JSON.stringify(toolResult)}`);
+    console.log(`  Local mock result: ${JSON.stringify(toolResult)}`);
   }
+  return result.status;
 }

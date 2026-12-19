@@ -8,10 +8,10 @@ Demonstrates authority boundaries for AI agents using the Permission Protocol SD
 |----------|------|------------------|
 | Spending Money | `billing.charge` | **DENIED** - AI cannot spend without authorization |
 | Writing to Prod | `db.write` | **REQUIRES_APPROVAL** - Human must approve |
-| Messaging Customers | `messaging.send` | **REQUIRES_APPROVAL** (Founder Veto) |
-| Fail-Closed | `test.invalid` | **Throws exception** - No receipt = No deploy |
+| Messaging Customers | `messaging.send` | **REQUIRES_APPROVAL** |
+| Missing receipt ID | Offline SDK fixture | **INVALID_RECEIPT** exception |
 
-The SDK has exactly 3 status states: `APPROVED`, `REQUIRES_APPROVAL`, `DENIED`. The fail-closed scenario demonstrates what happens when authorization cannot be verified - it throws an exception and blocks execution. This is intentional.
+The first three rows are expected decisions for the examples. Actual hosted decisions depend on workspace policy. The last row tests how the SDK handles an incomplete response. An exception is separate from the three decision statuses.
 
 ## Quick Start
 
@@ -43,16 +43,26 @@ pnpm demo:all
 
 ## Running Scenarios
 
-```bash
-# Run all scenarios
-pnpm demo:all
+After installing dependencies, run these checks locally without a workspace or credentials. Choose one scenario per command. The CLI rejects repeated `--scenario` flags and combinations of `--scenario` with `--all` before making any requests.
 
-# Run specific scenario
+```bash
+pnpm demo:trust
+pnpm demo:run --scenario invalid-receipt
+pnpm test
+```
+
+The trust command changes an amount by one cent and compares the SDK hashes. It also simulates a network outage and an approval response missing its receipt ID. The standalone invalid-receipt command runs just the missing-ID check. Neither command verifies a signature or contacts a hosted service.
+
+With a configured test workspace, run one hosted scenario or all three followed by the offline missing-ID check.
+
+```bash
 pnpm demo:run --scenario spend
 pnpm demo:run --scenario prod
 pnpm demo:run --scenario message
-pnpm demo:run --scenario invalid-receipt
+pnpm demo:all
 ```
+
+Each scenario prints its own result. `pnpm demo:all` also prints a summary. A mismatch exits nonzero. A blank receipt ID, missing or malformed reason codes, or an authentication or transport failure can stop the run before the summary. Check the request in your test workspace before retrying.
 
 ## Example Output
 
@@ -77,43 +87,19 @@ pnpm demo:run --scenario invalid-receipt
 
 ## Key Concepts
 
-### The SDK Does NOT Execute Tools
+### Hosted decisions
 
-The Permission Protocol SDK only:
-- Requests authorization from hosted Permission Protocol
-- Returns decisions and receipts
-- Fails closed on errors
+The demo's local tools are mocks. The hosted service can execute supported actions. Check the returned result before considering any retry.
 
-The SDK does NOT:
-- Make policy decisions
-- Execute tools
-- Store receipts
-- Implement policy logic
+The pinned SDK maps some hosted states to the same status as a policy decision. The demo stops with a nonzero exit for execution errors, expired approvals, actions already executing and pending decisions. Check the hosted request before retrying.
 
-### Fail-Closed Behavior
-
-When the Permission Protocol is unreachable or returns an error, the SDK throws an exception. **No receipt = No execution.** This is intentional.
-
-### Three-State Decisions
-
-The SDK maps all responses to three states:
-
-| SDK Status | Meaning |
+| SDK status | Meaning after these checks |
 |------------|---------|
-| `APPROVED` | Action authorized, proceed |
-| `REQUIRES_APPROVAL` | Human approval needed |
-| `DENIED` | Action blocked |
+| `APPROVED` | The action was authorized. Check execution separately. |
+| `REQUIRES_APPROVAL` | The request is pending. |
+| `DENIED` | The action was blocked. |
 
-### Receipts Are Immutable
-
-Every decision produces a `PermissionReceipt` - an immutable artifact that can be:
-- Verified in CI pipelines
-- Exported for audit
-- Used as proof of authorization
-
-## CI Integration
-
-See `.github/workflows/demo-receipt-gate.yml` for an example of blocking deploys without valid receipts.
+A receipt ID alone does not establish a valid signature. Use the [verification guide](https://github.com/permission-protocol/receipt-spec/blob/main/VERIFY.md) to check signed evidence.
 
 ## Learn More
 

@@ -91,7 +91,7 @@ export function formatResult(opts: FormatOptions): string {
     lines.push(`│${padRight(` Decision:    ${statusColor(opts.result.status)}`, BOX_WIDTH - 2)}│`);
     lines.push(`│${padRight(` Receipt ID:  ${truncate(receipt.receiptId, 40)}`, BOX_WIDTH - 2)}│`);
     
-    // Reason codes (printed but not asserted)
+    // Reason codes for the observed decision
     if (receipt.reasonCodes && receipt.reasonCodes.length > 0) {
       lines.push(`│${padRight(` Reason(s):   ${receipt.reasonCodes.join(', ')}`, BOX_WIDTH - 2)}│`);
     }
@@ -160,60 +160,4 @@ export function printSummary(results: { scenario: string; status: string; match:
     console.log(colorize('  Some scenarios did not match expected status.', 'yellow'));
   }
   console.log();
-}
-
-/**
- * Format output for fail-closed scenarios.
- * This is NOT a 4th status - it's an exception path.
- */
-interface FailClosedOptions {
-  scenarioName: string;
-  tool: string;
-  operation: string;
-  phase: 'REQUESTING' | 'FAIL_CLOSED' | 'UNEXPECTED';
-  errorCode?: string;
-  errorMessage?: string;
-  message?: string;
-}
-
-export function formatFailClosed(opts: FailClosedOptions): string {
-  const lines: string[] = [];
-
-  // Top border
-  lines.push(`┌${'─'.repeat(BOX_WIDTH - 2)}┐`);
-
-  // Scenario header
-  const header = ` SCENARIO: ${opts.scenarioName}`;
-  lines.push(`│${padRight(header, BOX_WIDTH - 2)}│`);
-  lines.push(`├${'─'.repeat(BOX_WIDTH - 2)}┤`);
-
-  // Tool and operation
-  lines.push(`│${padRight(` Tool:        ${opts.tool}`, BOX_WIDTH - 2)}│`);
-  lines.push(`│${padRight(` Operation:   ${opts.operation}`, BOX_WIDTH - 2)}│`);
-
-  if (opts.phase === 'REQUESTING') {
-    lines.push(`├${'─'.repeat(BOX_WIDTH - 2)}┤`);
-    lines.push(`│${padRight(` ${colorize('Requesting authorization...', 'cyan')}`, BOX_WIDTH - 2)}│`);
-  } else if (opts.phase === 'FAIL_CLOSED') {
-    lines.push(`├${'─'.repeat(BOX_WIDTH - 2)}┤`);
-    lines.push(`│${padRight(` ${colorize('FAIL-CLOSED', 'red')}: Could not verify receipt`, BOX_WIDTH - 2)}│`);
-    if (opts.errorCode) {
-      lines.push(`│${padRight(` Error Code:  ${opts.errorCode}`, BOX_WIDTH - 2)}│`);
-    }
-    if (opts.errorMessage) {
-      const truncatedMsg = truncate(opts.errorMessage, BOX_WIDTH - 18);
-      lines.push(`│${padRight(` Message:     ${truncatedMsg}`, BOX_WIDTH - 2)}│`);
-    }
-    lines.push(`├${'─'.repeat(BOX_WIDTH - 2)}┤`);
-    lines.push(`│${padRight(` ${colorize('✗', 'red')} No receipt = No deploy. Execution blocked.`, BOX_WIDTH - 2)}│`);
-    lines.push(`│${padRight(`   ${colorize('This is intentional fail-closed behavior.', 'dim')}`, BOX_WIDTH - 2)}│`);
-  } else if (opts.phase === 'UNEXPECTED') {
-    lines.push(`├${'─'.repeat(BOX_WIDTH - 2)}┤`);
-    lines.push(`│${padRight(` ${colorize('⚠ UNEXPECTED', 'yellow')}: ${opts.message || 'Bug detected'}`, BOX_WIDTH - 2)}│`);
-  }
-
-  // Bottom border
-  lines.push(`└${'─'.repeat(BOX_WIDTH - 2)}┘`);
-
-  return lines.join('\n');
 }
