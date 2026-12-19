@@ -43,7 +43,7 @@ pnpm demo:all
 
 ## Running Scenarios
 
-After installing dependencies, run these checks locally without a workspace or credentials. Choose one scenario per command. The CLI rejects repeated `--scenario` flags and combinations of `--scenario` with `--all` before making any requests.
+After installing dependencies, run these checks locally without a workspace or credentials. Choose one scenario per command. The CLI rejects blank scenario names, extra positional arguments, repeated `--scenario` flags and combinations of `--scenario` with `--all` before making any requests.
 
 ```bash
 pnpm demo:trust

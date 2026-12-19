@@ -130,3 +130,18 @@ for (const receipt of [
     assert.doesNotMatch(output, /All scenarios completed as expected|Receipt ID:/);
   });
 }
+
+for (const args of [
+  ['-s', 'spend', 'trust-tests'],
+  ['--all', '--', '--scenario', 'invalid-receipt'],
+  ['--scenario', 'trust-tests', 'prod'],
+  ['--scenario='],
+  ['--scenario', '   '],
+]) {
+  test('reject malformed selection before any request: ' + args.join(' '), () => {
+    const { code, output } = run(expected, ...args);
+    assert.doesNotMatch(output, /HOSTED_REQUEST/);
+    assert.equal(code, 1, output);
+    assert.match(output, /too many arguments|scenario name is required/i);
+  });
+}

@@ -71,12 +71,14 @@ const program = new Command();
 
 program
   .name('demo')
+  .allowExcessArguments(false)
   .description('Permission Protocol reference demo - authority boundaries for AI agents')
   .version('1.0.0');
 
 program
   .option('-s, --scenario <name>', 'Hosted: spend, prod, message. Offline: invalid-receipt, trust-tests',
     (name: string, previous?: string) => {
+      if (!name.trim()) throw new InvalidArgumentError('A scenario name is required.');
       if (previous !== undefined) throw new InvalidArgumentError('Choose only one scenario.');
       return name;
     })
@@ -109,7 +111,7 @@ program
     if (results.some(result => !result.match)) process.exitCode = 1;
   });
 
-program.parseAsync().catch(error => {
+program.parseAsync(process.argv, { from: 'node' }).catch(error => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });
