@@ -31,18 +31,27 @@ Want to see the result before granting access? Open [a public approval for Deplo
    Open **Setup and evidence** and download the ruleset. Import it in GitHub’s repository rules. **An active ruleset can block other pull requests.** Review the target branch and bypass list with your team before enabling it. Require `permission-protocol/approval` from the Permission Protocol GitHub App. Keep the imported App source even if GitHub’s selector doesn’t yet list the check. Return to Protection and choose **Check GitHub now**.
 3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required** and expand **Create the test PR manually**.
 
+   **No safe test change available?** The preview checks one proposed file addition. If the published policy doesn’t require approval for it, ask the repository owner to choose a harmless test change that requires approval on the default branch and open a ready-for-review test PR. Continue at step 4 with that PR, or choose another eligible repository. Leave the policy in place.
+
    If your test PR is still open, continue there. Otherwise, select **Prepare test change on GitHub** to create the suggested file. If it already exists on the default branch, open it in GitHub and check its contents. For a previous onboarding file, keep the existing text and append a new line such as `Repeat approval check 2.` Use an unused number so GitHub has a change to review. If you don’t recognize the file, stop and ask its owner.
 
    Commit to a **new branch** and open a ready-for-review PR from it into the **default branch** shown in the preview. For example, if the preview says `trunk`, use `check-approval` as the head and `trunk` as the base.
 
    In **Files changed**, confirm that only the intended onboarding change appears. Changing the base changes what you test. With the starter policy, the same onboarding file can clear automatically on a non-default branch. If you need a different target, first check its published policy and GitHub required checks with the repository owner.
-4. Wait for the Permission Protocol comment and pending approval check. In Protection, choose **Refresh PR list**, select the pull request and choose **Check live protection**. Before signing, confirm that GitHub requires `permission-protocol/approval` on this base and that it is pending on this commit. Another failing check can also block the merge. If the PP check is optional, missing or already green, stop and review the ruleset, branch and policy.
-5. Open **Review this request**. Have an eligible signer review the diff and sign with a passkey if they approve. Choose **View & verify receipt**, then **Verify in this browser**. Match the receipt’s repository, signer, decision and commit to the GitHub pull request. If the policy requires additional signers, wait for their decisions. If the head changed, review the new diff and check the new commit. A receipt for the previous head cannot establish approval of the new one.
-6. On the same commit, confirm that GitHub still requires `permission-protocol/approval` from the Permission Protocol App and that it now passes. Run **Check live protection** again. Look for **Protection verified for this PR and commit**. This means PP observed GitHub block the PR before signing and then allow the merge under the same rules.
+4. **Capture the block before anyone signs.** Wait for the Permission Protocol comment. Confirm GitHub requires `permission-protocol/approval` on the target branch and shows it as pending on the current commit. If it’s optional, missing or already green, stop and review the ruleset, branch and policy.
 
-   A signed receipt records the decision. If another required check is still running or failing, GitHub can still block the merge. Wait for the remaining checks or resolve the failure, then check again. If PP missed the initial block, a green check alone cannot prove the transition. Leave the rules in place and use a fresh PR to observe both stages.
+   In Protection, choose **Refresh PR list**, select the PR and choose **Check live protection**. Wait for PP to report that GitHub is blocking the PR. Look for a fresh **Blocked** entry with the current short commit SHA and target branch. If GitHub is still calculating mergeability, wait and check again. A pending check alone won’t capture the block.
 
-   To keep a public copy, select **Download signed artifact**. If you see **Signed request is private**, the public copy contains only a digest of the request. An authorized workspace member can open **Receipts → Export** and choose **Evidence package (ZIP)** to verify the full record offline. Keep that archive private.
+5. Open **Review this request**. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head changes, repeat step 4 and review the new diff before signing again.
+
+   Choose **View & verify receipt**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
+
+   - For a public signed request, choose **Verify in this browser**. Use **Download signed artifact** to keep a copy.
+   - If you see **Signed request is private**, the public artifact contains only a digest of the request. The browser cannot independently verify it. Have an authorized workspace member use **Receipts → Export** → **Evidence package (ZIP)** to verify and compare the full record offline. Keep the archive private.
+
+6. On the same commit, confirm the required Permission Protocol App check now passes. Run **Check live protection** again **before the block is 24 hours old**. Look for **Protection verified for this PR and commit**. PP must observe GitHub blocking the PR before approval and allowing the merge afterward under the same rules.
+
+   If another required check still blocks the merge, wait for it to finish or resolve the failure and check again. If PP missed the initial block or it’s too old, a green check alone cannot prove the transition. Leave the rules in place and use a fresh PR to observe both stages.
 
 Close the test pull request without merging. Closing it leaves the ruleset in place. Coordinate with the repository owner if the rule was temporary. For your first real approval, repeat the review on a change your team plans to ship.
 
