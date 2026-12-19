@@ -47,7 +47,7 @@ Want to see the result before granting access? Open [a public approval for Deplo
    Choose **View & verify receipt**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
 
    - For a public signed request, choose **Verify in this browser**. Use **Download signed artifact** to keep a copy.
-   - If you see **Signed request is private**, the public artifact contains only a digest of the request. The browser cannot independently verify it. Have an authorized workspace member use **Receipts → Export** → **Evidence package (ZIP)** to verify and compare the full record offline. Keep the archive private.
+   - If you see **Signed request is private**, the public artifact contains only a digest of the request. The browser cannot independently verify it. Have an authorized workspace member use **Receipts → Export** → **Evidence package (ZIP)** and [check the full record offline](docs/playbooks/ci-automation.md#check-a-private-github-approval-offline). Keep the archive private.
 
 6. On the same commit, confirm the required Permission Protocol App check now passes. Run **Check live protection** again **before the block is 24 hours old**. Look for **Protection verified for this PR and commit**. PP must observe GitHub blocking the PR before approval and allowing the merge afterward under the same rules.
 

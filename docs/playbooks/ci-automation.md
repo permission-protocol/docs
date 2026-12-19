@@ -9,6 +9,40 @@ Start with one release. Can you show which revision was approved and which packa
 
 Keep existing protections in place during setup. In a non-production exercise, confirm that a missing approval stops the job before publication and that pushing a new commit requires a fresh check. A manually entered receipt ID and an `APPROVED` response alone cannot authorize a deployment.
 
+## Check a private GitHub approval offline
+
+Start from the approval linked on the PR. Record its receipt ID, the expected reviewer, the repository (`owner/name`) and the **full PR head SHA** from GitHub. Use the commit you reviewed, even if the branch has since moved. To check coverage of the current head, use the current SHA.
+
+1. In the original workspace, open **Receipts** and search for the full receipt ID. Check that only the intended decision matches. **Export → Evidence package (ZIP)** includes matches across all pages. Keep both the archive and the report private. The report can include the entire request.
+2. Separately, open **Connections → Advanced → Receipt verification** in the authenticated workspace. Copy the current key ID and fingerprint if that key signed the receipt. For a rotated key, use a separately trusted historical record. Stop if the only fingerprint available comes from the ZIP.
+3. Extract the ZIP in a private directory. Review `verify.mjs` before running it. With Node.js 18+ and jq installed, disconnect from the network. In Bash, replace the five sample values below. Keep the fingerprint’s `sha256:` prefix.
+
+```bash
+(
+  set -euo pipefail
+  key_id='KEY_ID'
+  fingerprint='sha256:FINGERPRINT'
+  receipt='RECEIPT_ID'
+  repo='OWNER/REPOSITORY'
+  head='FULL_PR_HEAD_SHA'
+
+  node verify.mjs evidence.json --trust "$key_id=$fingerprint" |
+    jq -e --arg id "$receipt" --arg repo "$repo" --arg head "$head" '
+      .results | select(length == 1) | .[0]
+      | select(.verified == true and .receiptId == $id and .decision == "APPROVED")
+      | (.signedRequest | fromjson) as $request
+      | select($request.intent.name == "deploy_gate_approval"
+          and $request.metadata.demo != true
+          and $request.scope.repo == $repo
+          and $request.scope.commitSha == $head)
+      | {receiptId, decision, decider, deciderId, issuedAt, expiresAt}'
+)
+```
+
+Require a zero exit and one matching record. Compare the recorded signer with the expected reviewer. If identity is unclear, confirm it with the workspace owner. If the command fails, check the selection, key and revision before relying on the result. A valid receipt for an earlier head remains historical evidence.
+
+This compares the signed request with the repository and commit you supplied. Check the PR number and target branch in GitHub separately. A commit can appear on multiple PRs. The result cannot establish the exact base SHA, which paths were protected, whether authorization is still active or whether a deployment ran.
+
 ## Verify a historical decision
 
 Use the [approval comment on Deploy Gate #74](https://github.com/permission-protocol/deploy-gate/pull/74#issuecomment-6992324471) to establish the expected receipt ID. Open the [receipt](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**, or run this read-only example in a fresh directory with curl, Node.js 20 and npm.
