@@ -23,8 +23,10 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
 1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). A Permission Protocol workspace **Owner or Signer** must connect GitHub. If you’re an Observer, ask one of them to connect the repository for you.
 
-   For a new installation, select the workspace and repository. For an existing installation, check which workspace owns it before adding repositories. If you can’t access that workspace, ask its owner for an invitation.
+   For a new installation, select the workspace and repository. If GitHub already has the App installed, follow the message you see.
 
+   - **This GitHub installation belongs to another workspace** — Ask its owner for an invitation. If you don’t know the owner, **Ask the owners to invite me** shares your GitHub handle and account email with the workspace owners. Wait for an invitation before continuing.
+   - **An organization admin must connect this installation** — The workspace has no owner yet. Ask a GitHub organization admin to connect the installation and then invite you.
    - **On the workspace chooser**, select **Manage repository selection in GitHub** if shown. Save your selection in GitHub, then return and select **Refresh repository selection**.
    - **Already in Protection?** If the repository is missing, select **Add repository** → **Choose repositories on GitHub**. Keep the dialog open, save your selection in GitHub, then return to the Protection tab. If the repository hasn’t appeared, select **Check now**. If GitHub access is managed by someone else, ask the installation owner to add the repository.
 
