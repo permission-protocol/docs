@@ -62,7 +62,15 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
    If another required check still blocks the merge, wait for it to finish or resolve the failure and check again. If PP missed the initial block or it’s too old, a green check alone cannot prove the transition. Leave the rules in place and use a fresh PR to observe both stages.
 
-Close the test pull request without merging. Closing it leaves the ruleset in place. Coordinate with the repository owner if the rule was temporary. For your first real approval, repeat the review on a change your team plans to ship.
+Close the test pull request without merging. Closing it leaves the ruleset in place. Coordinate with the repository owner if the rule was temporary.
+
+### Review a change your team plans to ship
+
+Choose an open PR your team already wants reviewed, such as a change to a release workflow under `.github/workflows/`. In [Policies](https://app.permissionprotocol.com/c/policies), select the connected repository, choose **Test a PR**, enter the PR number or GitHub URL and select **Test PR**.
+
+Compare **Tested head** and the target branch with GitHub. Read **Published policy on the PR base** to see which rule applies. If you expected a hold and the PR clears, check the target branch and path coverage with the repository owner. Repeat the preview after a new push.
+
+The preview creates no approval or GitHub check. For a live hold, follow steps 4–6 on the real PR with an eligible teammate. Keep the verified receipt for that commit. Follow your usual merge and deployment reviews.
 
 ## Install the SDK
 
