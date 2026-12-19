@@ -52,6 +52,10 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
 5. Open **Review this request**. Check **Eligible signers** if shown on the live request. The repository, environment, action and policy can limit who qualifies. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head changes, repeat step 4 and review the new diff before signing again.
 
+   **Did the request expire before anyone signed?** Open the latest review link from the PR. If the PR is still open on the same commit, an eligible workspace Owner or Signer can choose **Request new approval** when offered. Reopening starts a fresh round with no votes. Repeat step 4 and collect all required signatures. If the commit changed, review the latest diff and use the request for that commit. If GitHub can’t confirm the current commit, wait and retry.
+
+   **Re-approve** applies to a previously signed receipt that expired. It can issue a new authorization. Check the original scope and intended use before signing again.
+
    Choose **View & verify receipt**, then **Verify in this browser**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
 
    - If you see **Signature verified in this browser**, use **Download signed artifact** to keep a copy.
