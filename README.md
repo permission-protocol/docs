@@ -9,7 +9,11 @@ Technical specification, playbooks, and advanced examples for Permission Protoco
 
 ## Get a signed approval on your own GitHub repository
 
-Choose a repository you administer where a test pull request can safely target the **default branch**. You’ll close it without merging. You’ll need a passkey-capable device. Check that your GitHub plan supports rulesets for the repository. An organization owner may need to approve installation.
+Choose a repository you administer where a test pull request can safely target the **default branch**. You’ll close it without merging. An organization owner may need to approve installation.
+
+**Check both plans before setup.** For a private repository, GitHub requires Pro, Team or Enterprise Cloud to enforce the [required check through a ruleset](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets). A new Permission Protocol Free workspace includes one repository gate and one signer. If your policy requires two signatures, confirm that you have two eligible workspace signers before enabling the check. Keep the review policy intact.
+
+**Choose the reviewer before creating the change.** When self-approval is disabled, the signer must be someone other than the PR opener and anyone who authored or committed a change on the PR. If you’re the only signer, ask a teammate to prepare and open the PR for you to review. Each signer needs their own workspace account and a passkey-capable device.
 
 **Does the target branch use a merge queue?** Stop before importing the ruleset. GitHub creates a temporary merge group commit for queued changes. Permission Protocol reports `permission-protocol/approval` on the pull request head only. Requiring that check on the queued branch can leave the entire queue waiting, even if your test PR never enters it. Keep the queue and existing checks in place. For this walkthrough, choose a repository whose default branch does not use a merge queue.
 
@@ -17,7 +21,7 @@ Choose a repository you administer where a test pull request can safely target t
 
 Want to see the result before granting access? Open [a public approval for Deploy Gate #74](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**. Look for **Signature verified in this browser** and compare the commit with [the pull request](https://github.com/permission-protocol/deploy-gate/pull/74). No account or installation is required. This historical approval has expired, but its signature can still be verified.
 
-1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). A Permission Protocol workspace **Owner or Admin** must connect GitHub. If you’re an Observer, ask one of them to connect the repository for you.
+1. [Sign in and install the GitHub App](https://app.permissionprotocol.com/signup?next=github_app_install&src=quickstart). A Permission Protocol workspace **Owner or Signer** must connect GitHub. If you’re an Observer, ask one of them to connect the repository for you.
 
    For a new installation, select the workspace and repository. For an existing installation, check which workspace owns it before adding repositories. If you can’t access that workspace, ask its owner for an invitation.
 
@@ -29,7 +33,7 @@ Want to see the result before granting access? Open [a public approval for Deplo
    **GitHub access alone doesn’t activate a gate.** If you see **Plan limit reached** or lost GitHub access, ask the workspace owner to resolve it before continuing. Removing an existing repository stops its gate.
 
    Open **Setup and evidence** and download the ruleset. Import it in GitHub’s repository rules. **An active ruleset can block other pull requests.** Review the target branch and bypass list with your team before enabling it. Require `permission-protocol/approval` from the Permission Protocol GitHub App. Keep the imported App source even if GitHub’s selector doesn’t yet list the check. Return to Protection and choose **Check GitHub now**.
-3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required** and expand **Create the test PR manually**.
+3. Choose **Use a test pull request instead** if shown, then **Check a safe test change** (or **Recheck proposed change** if you’re returning). Confirm the preview says **approval required**. If **Published policy also requires** appears, check that the named reviewers are available. Then expand **Create the test PR manually**.
 
    **No safe test change available?** The preview checks one proposed file addition. If the published policy doesn’t require approval for it, ask the repository owner to choose a harmless test change that requires approval on the default branch and open a ready-for-review test PR. Continue at step 4 with that PR, or choose another eligible repository. Leave the policy in place.
 
@@ -42,7 +46,7 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
    In Protection, choose **Refresh PR list**, select the PR and choose **Check live protection**. Wait for PP to report that GitHub is blocking the PR. Look for a fresh **Blocked** entry with the current short commit SHA and target branch. If GitHub is still calculating mergeability, wait and check again. A pending check alone won’t capture the block.
 
-5. Open **Review this request**. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head changes, repeat step 4 and review the new diff before signing again.
+5. Open **Review this request**. Check **Eligible signers** if shown on the live request. The repository, environment, action and policy can limit who qualifies. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head changes, repeat step 4 and review the new diff before signing again.
 
    Choose **View & verify receipt**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
 
