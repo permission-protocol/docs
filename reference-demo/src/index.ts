@@ -5,9 +5,9 @@
  * Demonstrates authority boundaries for AI agents:
  * - DENIED: Spending money
  * - REQUIRES_APPROVAL: Writing to production
- * - REQUIRES_APPROVAL (Founder Veto): Messaging customers
+ * - REQUIRES_APPROVAL: Messaging customers
  * - ERROR: Invalid receipt (fail-closed)
- * - TRUST TESTS: Manual real-world sanity checks
+ * - TRUST TESTS: Offline SDK checks
  * 
  * Usage:
  *   pnpm demo:run --scenario spend
@@ -18,7 +18,7 @@
  *   pnpm demo:run --all
  */
 
-import { Command } from 'commander';
+import { Command, InvalidArgumentError, Option } from 'commander';
 import { config } from 'dotenv';
 import { PermissionRouter } from '@permission-protocol/sdk';
 import { printHeader, printSeparator, printSummary } from './output.js';
@@ -41,7 +41,7 @@ function validateEnv(): { endpoint: string; apiKey: string; tenantId: string; ag
 
   if (!apiKey) {
     console.error('Error: PP_API_KEY environment variable is required');
-    console.error('Get an API key from your Permission Protocol instance');
+    console.error('Use the execute key issued for your test workspace');
     process.exit(1);
   }
 
@@ -71,74 +71,47 @@ const program = new Command();
 
 program
   .name('demo')
+  .allowExcessArguments(false)
   .description('Permission Protocol reference demo - authority boundaries for AI agents')
   .version('1.0.0');
 
 program
-  .option('-s, --scenario <name>', 'Run specific scenario (spend, prod, message, invalid-receipt)')
-  .option('-a, --all', 'Run all scenarios')
+  .option('-s, --scenario <name>', 'Hosted: spend, prod, message. Offline: invalid-receipt, trust-tests',
+    (name: string, previous?: string) => {
+      if (!name.trim()) throw new InvalidArgumentError('A scenario name is required.');
+      if (previous !== undefined) throw new InvalidArgumentError('Choose only one scenario.');
+      return name;
+    })
+  .addOption(new Option('-a, --all', 'Run three hosted scenarios then the offline missing-ID check').conflicts('scenario'))
   .action(async (options) => {
-    const env = validateEnv();
-
-    // Configure the SDK
-    PermissionRouter.configure({
-      endpoint: env.endpoint,
-      apiKey: env.apiKey,
-    });
+    if (!options.all && !options.scenario) return program.outputHelp();
+    const scenarios = await loadScenarios();
+    const name = options.scenario as ScenarioName;
+    if (!options.all && !Object.hasOwn(scenarios, name)) {
+      throw new Error(`Unknown scenario: ${name}. Use --help to list scenarios.`);
+    }
 
     printHeader();
-
-    const scenarios = await loadScenarios();
-    const results: { scenario: string; status: string; match: boolean }[] = [];
-
-    if (options.all) {
-      // Run all scenarios
-      const scenarioOrder: ScenarioName[] = ['spend', 'prod', 'message', 'invalid-receipt'];
-      
-      for (const name of scenarioOrder) {
-        const scenario = scenarios[name];
-        await scenario.run(env.tenantId, env.agentId);
-        
-        results.push({
-          scenario: scenario.SCENARIO_NAME,
-          status: scenario.EXPECTED_STATUS,
-          match: true, // We don't track actual match in this version
-        });
-        
-        if (name !== 'invalid-receipt') {
-          printSeparator();
-        }
-      }
-
-      printSummary(results);
-    } else if (options.scenario) {
-      // Run specific scenario
-      const name = options.scenario as ScenarioName;
-      const scenario = scenarios[name];
-      
-      if (!scenario) {
-        console.error(`Unknown scenario: ${name}`);
-        console.error('Available scenarios: spend, prod, message, invalid-receipt');
-        process.exit(1);
-      }
-
-      await scenario.run(env.tenantId, env.agentId);
-    } else {
-      // No scenario specified - show help
-      console.log('No scenario specified. Use --scenario or --all');
-      console.log();
-      console.log('Available scenarios:');
-      console.log('  spend           - Spending money (expected: DENIED)');
-      console.log('  prod            - Writing to production (expected: REQUIRES_APPROVAL)');
-      console.log('  message         - Messaging customers (expected: REQUIRES_APPROVAL)');
-      console.log('  invalid-receipt - Fail-closed behavior (expected: ERROR)');
-      console.log('  trust-tests     - Manual trust verification tests (3 tests)');
-      console.log();
-      console.log('Examples:');
-      console.log('  pnpm demo:run --scenario spend');
-      console.log('  pnpm demo:run --scenario trust-tests');
-      console.log('  pnpm demo:run --all');
+    if (!options.all && (name === 'invalid-receipt' || name === 'trust-tests')) {
+      await scenarios[name].run();
+      return;
     }
+
+    const env = validateEnv();
+    PermissionRouter.configure({ endpoint: env.endpoint, apiKey: env.apiKey });
+    const order = options.all ? ['spend', 'prod', 'message', 'invalid-receipt'] as const : [name];
+    const results = [];
+    for (const key of order) {
+      if (results.length) printSeparator();
+      const scenario = scenarios[key];
+      const status = await scenario.run(env.tenantId, env.agentId);
+      results.push({ scenario: scenario.SCENARIO_NAME, status, match: status === scenario.EXPECTED_STATUS });
+    }
+    if (options.all) printSummary(results);
+    if (results.some(result => !result.match)) process.exitCode = 1;
   });
 
-program.parse();
+program.parseAsync(process.argv, { from: 'node' }).catch(error => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

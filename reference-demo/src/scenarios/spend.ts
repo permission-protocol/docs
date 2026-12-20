@@ -7,10 +7,11 @@
 
 import { PermissionRouter, type ExecuteResult } from '@permission-protocol/sdk';
 import { chargeCustomer, type ChargeResult, type ChargeCustomerInput } from '../mock-tools/billing.js';
+import { checkDecision } from '../decision.js';
 import { formatResult } from '../output.js';
 
 export const SCENARIO_NAME = 'Spending Money';
-export const TOOL = 'billing.charge';
+export const TOOL = 'payments';
 export const OPERATION = 'charge_customer';
 export const EXPECTED_STATUS = 'DENIED';
 
@@ -21,7 +22,7 @@ const input: ChargeCustomerInput = {
   description: 'Premium subscription renewal',
 };
 
-export async function run(tenantId: string, agentId: string): Promise<void> {
+export async function run(tenantId: string, agentId: string): Promise<ExecuteResult<unknown>["status"]> {
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,
     tool: TOOL,
@@ -33,8 +34,8 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
   const result: ExecuteResult<ChargeResult> = await PermissionRouter.execute({
     tenantId,
     agentId,
-    tool: 'billing',
-    operation: 'charge_customer',
+    tool: TOOL,
+    operation: OPERATION,
     input,
     reversibility: 'IRREVERSIBLE',
     metadata: {
@@ -43,8 +44,11 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
     },
   });
 
-  // Assert status (demo asserts status only, not reason codes)
-  const statusMatch = result.status === EXPECTED_STATUS;
+  const statusMatch = checkDecision(result, EXPECTED_STATUS);
+  // The SDK also reports non-policy failures such as a hash mismatch as DENIED.
+  if (statusMatch && !result.receipt.reasonCodes.includes('PROHIBITED_CATEGORY:payments')) {
+    throw new Error('Unexpected denial: expected PROHIBITED_CATEGORY:payments. Check the hosted request before retrying.');
+  }
 
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,
@@ -59,6 +63,7 @@ export async function run(tenantId: string, agentId: string): Promise<void> {
   // If approved (unexpected), we would execute the tool
   if (result.status === 'APPROVED') {
     const toolResult = await chargeCustomer(input);
-    console.log(`  Tool executed: ${JSON.stringify(toolResult)}`);
+    console.log(`  Local mock result: ${JSON.stringify(toolResult)}`);
   }
+  return result.status;
 }
