@@ -101,6 +101,14 @@ The pinned SDK maps some hosted states to the same status as a policy decision. 
 
 A receipt ID alone does not establish a valid signature. Use the [verification guide](https://github.com/permission-protocol/receipt-spec/blob/main/VERIFY.md) to check signed evidence.
 
+## Verify a pull request in GitHub Actions
+
+For a first signed approval, follow the [GitHub App guide](../README.md#get-a-signed-approval-on-your-own-github-repository). The SDK demo is separate.
+
+If you also want CI to check the current PR revision, follow the [Deploy Gate installation guide](https://github.com/permission-protocol/deploy-gate/blob/main/INSTALL.md) to set the Actions secret `PP_API_KEY`. Copy the [optional PR workflow](.github/workflows/demo-receipt-gate.yml) to `.github/workflows/permission-protocol.yml` in your repository. Check for an existing gate first. Fork PRs normally cannot access repository secrets.
+
+The job checks the PR head without consuming the approval. It does not deploy, and a failed job only blocks merging if GitHub requires the check. Keep existing protections in place. A deployment needs its own verification for the revision and environment being released. Looking up a receipt ID and seeing `APPROVED` cannot establish that match.
+
 ## Learn More
 
 - [Permission Protocol Documentation](https://github.com/permission-protocol/docs)
