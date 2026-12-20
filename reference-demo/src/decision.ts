@@ -9,7 +9,12 @@ const inconclusive = new Set([
 export function checkDecision(result: ExecuteResult<unknown>, expected: string): boolean {
   const { receiptId, reasonCodes } = result.receipt;
   if (typeof receiptId !== 'string' || !receiptId.trim() ||
-      !Array.isArray(reasonCodes) || !reasonCodes.every(code => typeof code === 'string')) {
+      !Array.isArray(reasonCodes) || !reasonCodes.every(code => typeof code === 'string' && code.trim())) {
+    throw new Error('Malformed receipt. Check the hosted request before retrying.');
+  }
+  // alpha.2 may spread a malformed string into individual characters when
+  // adding the founder-veto marker. Refuse ambiguous single-character entries.
+  if (reasonCodes.includes('REQUIRES_FOUNDER_VETO') && reasonCodes.some(code => [...code].length === 1)) {
     throw new Error('Malformed receipt. Check the hosted request before retrying.');
   }
   const reason = reasonCodes.find(code => inconclusive.has(code));

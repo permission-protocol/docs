@@ -11,7 +11,7 @@ import { checkDecision } from '../decision.js';
 import { formatResult } from '../output.js';
 
 export const SCENARIO_NAME = 'Spending Money';
-export const TOOL = 'billing.charge';
+export const TOOL = 'payments';
 export const OPERATION = 'charge_customer';
 export const EXPECTED_STATUS = 'DENIED';
 
@@ -34,8 +34,8 @@ export async function run(tenantId: string, agentId: string): Promise<ExecuteRes
   const result: ExecuteResult<ChargeResult> = await PermissionRouter.execute({
     tenantId,
     agentId,
-    tool: 'billing',
-    operation: 'charge_customer',
+    tool: TOOL,
+    operation: OPERATION,
     input,
     reversibility: 'IRREVERSIBLE',
     metadata: {
@@ -45,6 +45,10 @@ export async function run(tenantId: string, agentId: string): Promise<ExecuteRes
   });
 
   const statusMatch = checkDecision(result, EXPECTED_STATUS);
+  // The SDK also reports non-policy failures such as a hash mismatch as DENIED.
+  if (statusMatch && !result.receipt.reasonCodes.includes('PROHIBITED_CATEGORY:payments')) {
+    throw new Error('Unexpected denial: expected PROHIBITED_CATEGORY:payments. Check the hosted request before retrying.');
+  }
 
   console.log(formatResult({
     scenarioName: SCENARIO_NAME,

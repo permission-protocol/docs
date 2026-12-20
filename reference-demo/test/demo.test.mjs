@@ -7,7 +7,9 @@ import { stripVTControlCharacters } from 'node:util';
 function run(statuses, ...args) {
   const script = `
     const replies = ${JSON.stringify(statuses)};
-    globalThis.fetch = async () => {
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      console.log('INTENT', body.intent.category, body.action.tool, body.action.operation);
       console.log('HOSTED_REQUEST');
       const hostedStatus = replies.shift();
       if (!hostedStatus) throw Error('unexpected request');
@@ -26,7 +28,10 @@ function run(statuses, ...args) {
   return { code: child.status, output: stripVTControlCharacters(child.stdout + child.stderr) };
 }
 
-const expected = ['DENIED', 'REQUIRES_APPROVAL', 'REQUIRES_APPROVAL'];
+const paymentDenial = { hostedStatus: 'DENIED', receipt: {
+  receiptId: 'mock-id', reasonCodes: ['PROHIBITED_CATEGORY:payments'],
+} };
+const expected = [paymentDenial, 'REQUIRES_APPROVAL', 'REQUIRES_APPROVAL'];
 
 test('matching decisions and a rejected malformed receipt pass', () => {
   const { code, output } = run(expected, '--all');
@@ -37,7 +42,7 @@ test('matching decisions and a rejected malformed receipt pass', () => {
 });
 
 test('the summary reports a changed decision and exits nonzero', () => {
-  const { code, output } = run(['DENIED', 'DENIED', ...expected.slice(2)], '--all');
+  const { code, output } = run([paymentDenial, 'DENIED', ...expected.slice(2)], '--all');
   assert.equal(code, 1);
   assert.match(output, /✗ Writing to Production: DENIED/);
   assert.doesNotMatch(output, /All scenarios completed as expected/);
@@ -143,5 +148,28 @@ for (const args of [
     assert.doesNotMatch(output, /HOSTED_REQUEST/);
     assert.equal(code, 1, output);
     assert.match(output, /too many arguments|scenario name is required/i);
+  });
+}
+
+test('spend requests the prohibited payment category', () => {
+  const { code, output } = run([paymentDenial], '--scenario', 'spend');
+  assert.equal(code, 0, output);
+  assert.match(output, /INTENT payments payments charge_customer/);
+});
+
+for (const reasonCodes of [[], ['HASH_MISMATCH'], ['KILL_SWITCH_BLOCKED']]) {
+  test('an unrelated denial cannot pass the spending example: ' + JSON.stringify(reasonCodes), () => {
+    const { code, output } = run([{ hostedStatus: 'DENIED', receipt: { receiptId: 'id', reasonCodes } }], '--all');
+    assert.equal(code, 1, output);
+    assert.match(output, /expected PROHIBITED_CATEGORY:payments/);
+    assert.equal(output.match(/HOSTED_REQUEST/g)?.length, 1);
+  });
+}
+
+for (const reasonCodes of ['x', 'INVALID', ['  ']]) {
+  test('reject malformed founder veto reasons: ' + JSON.stringify(reasonCodes), () => {
+    const { code, output } = run([{ hostedStatus: 'REQUIRES_FOUNDER_VETO', receipt: { receiptId: 'id', reasonCodes } }], '--scenario', 'message');
+    assert.equal(code, 1, output);
+    assert.match(output, /Malformed receipt/);
   });
 }

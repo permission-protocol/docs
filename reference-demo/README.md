@@ -6,7 +6,7 @@ Demonstrates authority boundaries for AI agents using the Permission Protocol SD
 
 | Scenario | Tool | Expected Outcome |
 |----------|------|------------------|
-| Spending Money | `billing.charge` | **DENIED** - AI cannot spend without authorization |
+| Spending Money | `payments` | **DENIED** for the prohibited payments category |
 | Writing to Prod | `db.write` | **REQUIRES_APPROVAL** - Human must approve |
 | Messaging Customers | `messaging.send` | **REQUIRES_APPROVAL** |
 | Missing receipt ID | Offline SDK fixture | **INVALID_RECEIPT** exception |
@@ -62,6 +62,8 @@ pnpm demo:run --scenario message
 pnpm demo:all
 ```
 
+The spending scenario checks for `PROHIBITED_CATEGORY:payments`. If the service denies the request for another reason, such as a hash mismatch, the demo stops before the next scenario.
+
 Each scenario prints its own result. `pnpm demo:all` also prints a summary. A mismatch exits nonzero. A blank receipt ID, missing or malformed reason codes, or an authentication or transport failure can stop the run before the summary. Check the request in your test workspace before retrying.
 
 ## Example Output
@@ -75,13 +77,13 @@ Each scenario prints its own result. `pnpm demo:all` also prints a summary. A mi
 ┌───────────────────────────────────────────────────────────────┐
 │ SCENARIO: Spending Money                                      │
 ├───────────────────────────────────────────────────────────────┤
-│ Tool:        billing.charge                                   │
+│ Tool:        payments                                         │
 │ Operation:   charge_customer                                  │
 │ Decision:    DENIED                                           │
 │ Receipt ID:  rec_abc123...                                    │
-│ Reason(s):   POLICY_DENIED                                    │
+│ Reason(s):   PROHIBITED_CATEGORY:payments                     │
 ├───────────────────────────────────────────────────────────────┤
-│ ✗ Action blocked by Permission Protocol                       │
+│ ✓ Action blocked by Permission Protocol                       │
 └───────────────────────────────────────────────────────────────┘
 ```
 
