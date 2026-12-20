@@ -119,6 +119,32 @@ Read the three historical attempts with Bash, curl and jq. This only retrieves p
 
 For your own release, record the repository, run ID and attempt number alongside the approval. Open that attempt’s job logs to check which revision the job actually checked out. A workflow can select a different ref or download a previously built artifact. If a newer run replaces a pending one, keep both run IDs and check which one received approval. A successful check on this example PR does not establish a production deployment.
 
+## Which commit did the GitHub reviewer see?
+
+A reviewer approves commit A, then a teammate pushes B. Before archiving the release, compare the [GitHub PR reviews](https://docs.github.com/en/rest/pulls/reviews#list-reviews-for-a-pull-request) with the full PR head SHA you recorded for the release. Run this in Bash with GitHub CLI and jq after replacing the three sample values. Keep the output private.
+
+```bash
+(
+  set -euo pipefail
+  repo='OWNER/REPOSITORY'
+  pr='123'
+  head='FULL_PR_HEAD_SHA'
+  [[ $head =~ ^[0-9a-fA-F]{40}$ ]] || exit 1
+  gh api --paginate "repos/$repo/pulls/$pr/reviews?per_page=100" |
+    jq -se --arg repo "$repo" --arg pr "$pr" --arg head "$head" '
+      if length == 0 or any(.[]; type != "array") then error("Incomplete review export") else
+        {repository: $repo, pr: $pr, expected_head: $head, observed_at: (now | todateiso8601),
+         reviews: [.[][] | {id, reviewer: .user.login, reviewer_id: .user.id,
+           state, submitted_at, commit_id, html_url,
+           matches_head: (if .commit_id then .commit_id == ($head | ascii_downcase) else null end)}]}
+      end'
+)
+```
+
+Keep every review state, including dismissals and requests for changes. A matching commit identifies the revision associated with that review. Check reviewer eligibility, later decisions and branch rules separately. A missing commit is unresolved. An empty list records no reviews, and a failed command leaves the history unknown. Discard partial output if the command fails.
+
+Archive the result alongside the signed receipt and deployment record. The observation time records when you ran the export. GitHub’s PR review data can change, and the receipt does not sign this export. A PR review alone cannot establish who approved a deployment job.
+
 ## Who approved the deployment after a rerun?
 
 Suppose attempt 1 failed and attempt 2 deployed to staging. Both attempts have the same run ID. An approved staging review in GitHub’s [workflow run history](https://docs.github.com/en/rest/actions/workflow-runs#get-the-review-history-for-a-workflow-run) cannot tell you which attempt it covered.
