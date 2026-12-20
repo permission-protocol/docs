@@ -17,7 +17,7 @@ Choose a repository you administer where a test pull request can safely target t
 
 **Does the target branch use a merge queue?** Stop before importing the ruleset. GitHub creates a temporary merge group commit for queued changes. Permission Protocol reports `permission-protocol/approval` on the pull request head only. Requiring that check on the queued branch can leave the entire queue waiting, even if your test PR never enters it. Keep the queue and existing checks in place. For this walkthrough, choose a repository whose default branch does not use a merge queue.
 
-**Before opening the PR**, check what runs when a pull request opens or its checks pass. Normal CI can run, and signing can trigger a workflow retry. Keep auto-merge off and the PR out of the merge queue. If a bot could merge the test change or a workflow could deploy it, use another repository.
+**Before opening the PR**, arrange any reviews GitHub requires, including code owner reviews. Check what runs when a pull request opens or its checks pass. Normal CI can run, and signing can trigger a workflow retry. Keep auto-merge off and the PR out of the merge queue. If a bot could merge the test change or a workflow could deploy it, use another repository.
 
 Want to see the result before granting access? Open [a public approval for Deploy Gate #74](https://app.permissionprotocol.com/r/rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3) and select **Verify in this browser**. Look for **Signature verified in this browser** and compare the commit with [the pull request](https://github.com/permission-protocol/deploy-gate/pull/74). No account or installation is required. This historical approval has expired, but its signature can still be verified.
 
@@ -50,13 +50,13 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
    In Protection, choose **Refresh PR list**, select the PR and choose **Check live protection**. Wait for PP to report that GitHub is blocking the PR. Look for a fresh **Blocked** entry with the current short commit SHA and target branch. If GitHub is still calculating mergeability, wait and check again. A pending check alone won’t capture the block.
 
-5. In the Permission Protocol comment, choose **Review & sign** or **Authorize this change**. Confirm that the request shows the repository and commit you checked in step 4. Check **Eligible signers** if shown on the live request. The repository, environment, action and policy can limit who qualifies. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head changes, repeat step 4 and review the new diff before signing again.
+5. In the Permission Protocol comment, choose **Review & sign** or **Authorize this change**. Match the repository and commit to step 4. Confirm the PR still targets the branch you checked. Check **Eligible signers** if shown on the live request. The repository, environment, action and policy can limit who qualifies. Have an eligible signer review the diff and sign with a passkey if they approve. Wait for any additional required signers. If the head or target branch changes, stop. Even with the same head SHA, a different target can change the diff and policy. Recheck the target’s rules, repeat step 4 and review the current diff and request before signing.
 
-   **Did the request expire before anyone signed?** Open the latest review link from the PR. If the PR is still open on the same commit, an eligible workspace Owner or Signer can choose **Request new approval** when offered. Reopening starts a fresh round with no votes. Repeat step 4 and collect all required signatures. If the commit changed, review the latest diff and use the request for that commit. If GitHub can’t confirm the current commit, wait and retry.
+   **Did the request expire before all required signers approved?** Open the latest review link from the PR. If the PR is still open on the same commit and target branch, an eligible workspace Owner or Signer can choose **Request new approval** when offered. Reopening starts a fresh round with no votes. Repeat step 4 and collect all required signatures. If the commit changed, review the latest diff and use the request for that commit. If GitHub can’t confirm the current commit, wait and retry.
 
    **Re-approve** applies to a previously signed receipt that expired. It can issue a new authorization. Check the original scope and intended use before signing again.
 
-   Choose **View & verify receipt**, then **Verify in this browser**. Use the full record to compare the signer with the expected reviewer and confirm the decision, repository and PR head SHA.
+   Choose **View & verify receipt**, then **Verify in this browser**. Compare the final signer, decision, repository and PR head SHA with what you reviewed. If the policy required multiple approvals, check **Recorded policy approvals** when available. The final signer’s passkey evidence covers only that signer.
 
    - If you see **Signature verified in this browser**, use **Download signed artifact** to keep a copy.
    - If you see **Signed request is private**, the public artifact contains only a digest of the request. The browser cannot independently verify it. Have an authorized workspace member use **Receipts → Export** → **Evidence package (ZIP)** and [check the full record offline](docs/playbooks/ci-automation.md#check-a-private-github-approval-offline). Keep the archive private.
@@ -64,7 +64,7 @@ Want to see the result before granting access? Open [a public approval for Deplo
 
 6. On the same commit, confirm the required Permission Protocol App check now passes. Run **Check live protection** again **before the block is 24 hours old**. Look for **Protection verified for this PR and commit**. PP must observe GitHub blocking the PR before approval and allowing the merge afterward under the same rules.
 
-   If another required check still blocks the merge, wait for it to finish or resolve the failure and check again. If PP missed the initial block or it’s too old, a green check alone cannot prove the transition. Leave the rules in place and use a fresh PR to observe both stages.
+   If GitHub still blocks merging, complete any required GitHub reviews and resolve outstanding checks before trying again. A Permission Protocol signature does not submit a GitHub approving review. If PP missed the initial block or it’s too old, a green check alone cannot prove the transition. Leave the rules in place and use a fresh PR to observe both stages.
 
 Close the test pull request without merging. Closing it leaves the ruleset in place. Coordinate with the repository owner if the rule was temporary.
 

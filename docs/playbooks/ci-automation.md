@@ -11,7 +11,7 @@ Keep existing protections in place during setup. In a non-production exercise, c
 
 ## Check a private GitHub approval offline
 
-For a GitHub App PR approval, start from the receipt linked on the PR. Record its ID and expected reviewer. From GitHub, copy the repository (`owner/name`), PR number, target branch at review time and **full PR head SHA**. Use the commit you reviewed, even if the branch has since moved. To check coverage of the current head, use the current SHA.
+For a GitHub App PR approval, start from the receipt linked on the PR. Record its ID and the expected reviewers. From GitHub, copy the repository (`owner/name`), PR number, target branch at review time and **full PR head SHA**. Use the commit you reviewed, even if the branch has since moved. To check coverage of the current head, use the current SHA.
 
 1. In the original workspace, open **Receipts** and search for the full receipt ID. Check that only the intended decision matches. **Export → Evidence package (ZIP)** includes matches across all pages. Keep both the archive and the report private. The report can include the entire request.
 2. Separately, open **Connections → Advanced → Receipt verification** in the authenticated workspace. Copy the current key ID and fingerprint if that key signed the receipt. For a rotated key, use a separately trusted historical record. Stop if the only fingerprint available comes from the ZIP.
@@ -45,13 +45,17 @@ For a GitHub App PR approval, start from the receipt linked on the PR. Record it
           and $policy.branch == $target)
       | {receiptId, decision, decider, deciderId, issuedAt, expiresAt,
          pr: $policy.prNumber, target: $policy.branch, head: $request.scope.commitSha,
+         policyDecisions: ($request.policyAuthorization.recordedDecisions
+           | if type == "array" then map({userId, displayName, at}) else null end),
          userVerifiedWebAuthn: (.deciderProof.method == "webauthn" and .deciderProof.userVerified == true)}'
 )
 ```
 
 Require a zero exit and one matching record. A single commit can appear on multiple PRs. This check requires both the signed PR ref and the policy binding for that PR and target branch. An older receipt missing that binding cannot answer this question. If the check fails, confirm the inputs and key before drawing conclusions about the signature.
 
-Confirm the reviewer’s account in the authenticated workspace. A display name alone can be ambiguous. A true `userVerifiedWebAuthn` means the issuer recorded WebAuthn user verification. A false result can also mean the proof is absent. Don’t infer a human or passkey approval from `APPROVED` alone.
+Check the final signer (`decider`) in the authenticated workspace. A display name alone can be ambiguous. A true `userVerifiedWebAuthn` means the issuer recorded WebAuthn user verification for that signer. A false result can also mean the proof is absent.
+
+For multiple required reviewers, compare `policyDecisions` with the reviewers required for this change. These entries are decisions recorded by Permission Protocol. The final signer’s proof does not provide an individual passkey proof for each entry. A null list means this report cannot establish who else approved. Keep the output private because it can include workspace user IDs.
 
 The policy binding’s commit identifies where PP read the policy. It does not establish the exact PR base SHA or the complete set of protected paths. This historical check also cannot establish current authorization or deployment.
 
